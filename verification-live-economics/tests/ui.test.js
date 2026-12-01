@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * UI-тесты 2.2 в Chromium (эмуляция, не реальные устройства).
+ * UI-тесты 2.3 в Chromium (эмуляция, не реальные устройства).
  * Запуск: node tests/ui.test.js [--shots]   (скриншоты — в tests/screenshots/)
  */
 'use strict';
@@ -27,7 +27,7 @@ function serve() {
 
 (async () => {
   const srv = await serve();
-  const URL = 'http://localhost:' + srv.address().port + '/VERIFICATION_Live_Economics_v2_2.html';
+  const URL = 'http://localhost:' + srv.address().port + '/VERIFICATION_Live_Economics_v2_3.html';
   const browser = await chromium.launch();
   const text = (page, sel) => page.$eval(sel, (e) => e.textContent.replace(/ /g, ' ').replace(/\s+/g, ' '));
   const st = (page) => page.evaluate(() => VE_APP.getState());
@@ -64,8 +64,9 @@ function serve() {
   await page.reload();
 
   ok('Внешнего организатора и гонорара больше нет', !(await page.$('#f_fee')) && !(await page.$('[data-mode]')));
-  ok('Старт: прибыль 91 240 ₽', (await text(page, '#kpis')).includes('91 240 ₽'));
-  ok('Старт: безубыточность 164, цель 194', (await text(page, '#recs')).includes('164 билета') && (await text(page, '#recs')).includes('194 билета'));
+  ok('Нет полей Евгения, Ивана и выбора состава', !(await page.$('#f_evgeny')) && !(await page.$('#f_ivan')) && !(await page.$('#f_strings')));
+  ok('Старт: остаток 191 240 ₽', (await text(page, '#kpis')).includes('191 240 ₽'));
+  ok('Старт: безубыточность 105, цель 194', (await text(page, '#recs')).includes('105 билетов') && (await text(page, '#recs')).includes('194 билета'));
   ok('Агент по умолчанию выключен', !(await page.isVisible('#row_agent')));
 
   // вместимость / продажи (исправленный баг)
@@ -87,67 +88,71 @@ function serve() {
   ok('Режим аренды: поле аренды видно, доли — нет', await page.isVisible('#row_rent') && !(await page.isVisible('#row_share')));
   await page.click('[data-deal=share]');
   ok('Процент: аренда скрыта, доля видна', !(await page.isVisible('#row_rent')) && await page.isVisible('#row_share'));
-  ok('Процент 20 %: прибыль 54 040 ₽', (await text(page, '#kpis')).includes('54 040 ₽'));
-  ok('Процент: безубыточность 176', (await text(page, '#recs')).includes('176 билетов'));
+  ok('Процент 20 %: остаток 154 040 ₽', (await text(page, '#kpis')).includes('154 040 ₽'));
+  ok('Процент: безубыточность 98', (await text(page, '#recs')).includes('98 билетов'));
   ok('Процент: строка «Площадке» в выплатах', (await text(page, '#payouts')).includes('Площадке (20%)87 200 ₽'));
-  ok('Сравнение с арендой и равновыгодная доля', (await text(page, '#cmpNote')).includes('91 240 ₽') && (await text(page, '#cmpNote')).includes('11,5%'));
+  ok('Сравнение с арендой и равновыгодная доля', (await text(page, '#cmpNote')).includes('191 240 ₽') && (await text(page, '#cmpNote')).includes('11,5%'));
   await page.fill('#f_share', '10'); await page.click('h2');
   ok('Доля 10 %: процент выгоднее', (await text(page, '#cmpNote')).includes('процент выгоднее'));
   await page.fill('#f_share', '20'); await page.click('h2');
   await page.click('[data-deal=rent]');
-  ok('Возврат к аренде: аренда 50 000 сохранена', (await page.inputValue('#f_rent')) === '50 000' && (await text(page, '#kpis')).includes('91 240 ₽'));
+  ok('Возврат к аренде: аренда 50 000 сохранена', (await page.inputValue('#f_rent')) === '50 000' && (await text(page, '#kpis')).includes('191 240 ₽'));
 
   // агент: включение и база
   await page.click('#blk_agent .sw');
-  ok('Агент вкл.: прибыль 4 040 ₽', (await text(page, '#kpis')).includes('4 040 ₽'));
+  ok('Агент вкл.: остаток 104 040 ₽', (await text(page, '#kpis')).includes('104 040 ₽'));
   await page.click('#blk_agent .seg button[data-v=net]'); await page.click('#blk_admin .seg button[data-v=net]');
-  ok('От чистой выручки: прибыль 9 490 ₽', (await text(page, '#kpis')).includes('9 490 ₽'));
+  ok('От чистой выручки: остаток 109 490 ₽', (await text(page, '#kpis')).includes('109 490 ₽'));
   await page.click('#blk_agent .seg button[data-v=gross]'); await page.click('#blk_admin .seg button[data-v=gross]'); await page.click('#blk_agent .sw');
 
   // резерв
   await page.click('#dRes summary'); await page.click('#dRes .sw');
-  ok('Резерв 5 %: остаток 77 490, безубыточность 172', (await text(page, '#payouts')).includes('77 490 ₽') && (await text(page, '#recs')).includes('172 билета'));
+  ok('Резерв 5 %: остаток 182 490, безубыточность 110', (await text(page, '#payouts')).includes('182 490 ₽') && (await text(page, '#recs')).includes('110 билетов'));
   await page.click('#dRes .sw');
 
   // билетная комиссия
   await page.fill('#f_tf', '7,5');
   await page.click('#p01 .sw');
-  ok('Комиссия выкл.: ставка скрыта, прибыль 113 040', !(await page.isVisible('#row_tf')) && (await text(page, '#kpis')).includes('113 040 ₽'));
+  ok('Комиссия выкл.: ставка скрыта, остаток 213 040', !(await page.isVisible('#row_tf')) && (await text(page, '#kpis')).includes('213 040 ₽'));
   await page.click('#p01 .sw');
   ok('Комиссия вкл.: ставка 7,5 восстановлена', (await page.inputValue('#f_tf')) === '7,5');
   await page.fill('#f_tf', '5'); await page.click('h2');
 
-  // состав
-  await page.click('#c03 .seg button:nth-child(2)');
-  ok('COMPACT: струнные 40 000, прибыль 111 240', (await page.inputValue('#f_strings')) === '40 000' && (await text(page, '#kpis')).includes('111 240 ₽'));
-  await page.click('#c03 .seg button:nth-child(1)');
+  // ансамбль: тумблер + сумма
+  ok('Ансамбль включён, 60 000', await page.isChecked('#c03 .sw input') && (await page.inputValue('#f_ensemble')) === '60 000');
+  await page.click('#c03 .sw');
+  ok('Без ансамбля: сумма скрыта, остаток 251 240', !(await page.isVisible('#row_ensemble')) && (await text(page, '#kpis')).includes('251 240 ₽'));
+  await page.click('#c03 .sw');
+  await page.fill('#f_ensemble', '45 000'); await page.click('h2');
+  ok('Ансамбль 45 000: остаток 206 240', (await text(page, '#kpis')).includes('206 240 ₽'));
+  await page.fill('#f_ensemble', '60 000'); await page.click('h2');
 
   // прогноз и диаграмма
   const fc = await text(page, '#forecast');
-  ok('Прогноз: 150 билетов → −23 000, 300 → 229 000', fc.includes('−23 000 ₽') && fc.includes('229 000 ₽'));
+  ok('Прогноз: 150 билетов → 77 000, 300 → 329 000', fc.includes('77 000 ₽') && fc.includes('329 000 ₽'));
   ok('Прогноз: 4 полосы', (await page.$$eval('#forecast .dv', (d) => d.length)) === 4);
   const widths = await page.$$eval('#charts .bar', (bars) => bars.map((b) => [...b.children].reduce((a, i) => a + parseFloat(i.style.width), 0)));
   ok('Диаграмма: сумма сегментов 100 %', widths.every((x) => Math.abs(x - 100) < 0.01), widths.join(','));
   await page.fill('#f_tickets', '0');
-  ok('Нулевые продажи: убыток красным, структура расходов видна', (await text(page, '#charts')).includes('Убыток: −275 000 ₽') && (await page.$$eval('#charts .bar i', (x) => x.length)) > 0);
+  ok('Нулевые продажи: убыток красным, структура расходов видна', (await text(page, '#charts')).includes('Убыток: −175 000 ₽') && (await page.$$eval('#charts .bar i', (x) => x.length)) > 0);
   await page.fill('#f_tickets', '218'); await page.click('h2');
-  await page.fill('#f_price', '500');
-  ok('Цена 500 ₽: «не окупится при полном зале» — в панели 05, а не сверху', (await text(page, '#recNote')).includes('Даже при полной заполняемости') && (await page.$$('#alerts .alert')).length === 0);
+  await page.fill('#f_price', '300');
+  ok('Цена 300 ₽: «не окупится при полном зале» — в панели 05, а не сверху', (await text(page, '#recNote')).includes('Даже при полной заполняемости') && (await page.$$('#alerts .alert')).length === 0);
   await page.fill('#f_price', '2000'); await page.click('h2');
 
   // сценарии
   await page.click('[data-act=saveAs]');
   ok('Сценарий сохранён', (await text(page, '#scnName')).includes('Москва / Аренда'));
-  await page.fill('#f_evgeny', '60 000');
+  await page.fill('#f_engineer', '25 000');
   await page.waitForTimeout(400);
   await page.reload();
-  ok('Автосохранение: Евгений 60 000, прибыль 81 240', (await page.inputValue('#f_evgeny')) === '60 000' && (await text(page, '#kpis')).includes('81 240 ₽'));
+  ok('Автосохранение: звукорежиссёр 25 000, остаток 181 240', (await page.inputValue('#f_engineer')) === '25 000' && (await text(page, '#kpis')).includes('181 240 ₽'));
   const id = await page.$eval('#scnList', (x) => x.options[1].value);
   await page.selectOption('#scnList', id); await page.click('[data-act=load]');
-  ok('Загрузка: Евгений 50 000', (await page.inputValue('#f_evgeny')) === '50 000');
+  ok('Загрузка: звукорежиссёр 15 000', (await page.inputValue('#f_engineer')) === '15 000');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export]')]);
   const exported = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
-  ok('Экспорт: схема v4, 2.2, тип сделки', exported.schemaVersion === 4 && exported.appVersion === '2.2' && exported.deal === 'rent');
+  ok('Экспорт: схема v5, 2.3, тип сделки', exported.schemaVersion === 5 && exported.appVersion === '2.3' && exported.deal === 'rent');
 
   let alertMsg = '';
   page.removeAllListeners('dialog');
@@ -171,7 +176,7 @@ function serve() {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.click('[data-act=copy]');
   const clip = await page.evaluate(() => navigator.clipboard.readText());
-  ok('Копирование расчёта', clip.includes('LIVE ECONOMICS 2.2') && clip.includes('Остаток в бюджете проекта') && clip.includes('Сравнение'));
+  ok('Копирование расчёта', clip.includes('LIVE ECONOMICS 2.3') && clip.includes('Остаток VERIFICATION') && clip.includes('Сравнение'));
   await page.emulateMedia({ media: 'print' });
   ok('Печать: блок сценариев скрыт', !(await page.isVisible('#pAct')));
   if (SHOTS) await page.pdf({ path: path.join(__dirname, 'screenshots', 'print.pdf'), format: 'A4', printBackground: true });
@@ -184,7 +189,7 @@ function serve() {
   const p2 = await ctx2.newPage(); const e2 = [];
   p2.on('pageerror', (e) => e2.push(e.message));
   await p2.goto(URL);
-  ok('Работает без localStorage', (await text(p2, '#kpis')).includes('91 240 ₽'));
+  ok('Работает без localStorage', (await text(p2, '#kpis')).includes('191 240 ₽'));
   ok('Предупреждение показано', (await text(p2, '#alerts')).includes('Локальное хранилище недоступно'));
   ok('Нет JS-ошибок', e2.length === 0, e2.join('; '));
   await ctx2.close();
@@ -215,7 +220,7 @@ function serve() {
     const wk = await webkit.launch();
     const p3 = await wk.newPage({ viewport: { width: 390, height: 844 } });
     await p3.goto(URL);
-    ok('WebKit: расчёт отображается', (await text(p3, '#kpis')).includes('91 240 ₽'));
+    ok('WebKit: расчёт отображается', (await text(p3, '#kpis')).includes('191 240 ₽'));
     await wk.close();
   } catch (e) { console.log('  – WebKit недоступен в окружении: ' + e.message.split('\n')[0]); }
 

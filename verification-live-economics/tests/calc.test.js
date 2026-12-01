@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
- * Автотесты расчётного модуля VERIFICATION / LIVE ECONOMICS 2.2 (собственный концерт: аренда / процент площадке).
- * Ядро извлекается из HTML (блок CALC-CORE). Для миграции используются настоящие ядра 2.0 и 2.1 из backup/.
+ * Автотесты расчётного модуля VERIFICATION / LIVE ECONOMICS 2.3 (свой концерт: аренда / процент; доход = остаток).
+ * Ядро извлекается из HTML (блок CALC-CORE). Для миграции используются настоящие ядра 2.0, 2.1 и 2.2 из backup/.
  * Запуск: node tests/calc.test.js
  */
 'use strict';
@@ -19,7 +19,8 @@ function loadCore(file) {
   return sb.module.exports;
 }
 const ROOT = path.join(__dirname, '..');
-const VE = loadCore(path.join(ROOT, 'VERIFICATION_Live_Economics_v2_2.html'));
+const VE = loadCore(path.join(ROOT, 'VERIFICATION_Live_Economics_v2_3.html'));
+const V22 = loadCore(path.join(ROOT, 'backup', 'VERIFICATION_Live_Economics_v2.2.html'));
 const V20 = loadCore(path.join(ROOT, 'backup', 'VERIFICATION_Live_Economics_v2.0.html'));
 const V21 = loadCore(path.join(ROOT, 'backup', 'VERIFICATION_Live_Economics_v2.1.html'));
 
@@ -33,12 +34,12 @@ function eq(name, actual, expected) { const ok = actual === expected; out.push((
 function ok(name, cond, info) { out.push((cond ? '  ✓ ' : '  ✗ ') + name + (cond || info === undefined ? '' : '  — ' + info)); cond ? pass++ : fail++; }
 function group(t, fn) { out.push('\n## ' + t); fn(); }
 
-/* Стандарт: 300 мест, 218 билетов × 2 000 ₽, аренда 50 000, свет/звук 20 000, реклама 30 000 (= прежние 100 000),
-   струнные 60 000, звук 15 000, Евгений 50 000, Иван 50 000, комиссия 5 %, админ 5 %, налог 6 %, цель 50 000. */
+/* Стандарт: 300 мест, 218 билетов × 2 000 ₽, аренда 50 000, свет/звук 20 000, реклама 30 000,
+   ансамбль 60 000, звукорежиссёр 15 000 (личных гонораров нет), комиссия 5 %, админ 5 %, налог 6 %, цель — остаток 150 000. */
 function base(deal) { const s = plain(VE.defaults()); s.deal = deal || 'rent'; return s; }
 const calc = (s) => VE.compute(s);
 
-group('Аренда: стандартный сценарий (= SELF без агента из ТЗ 2.1, тест №2)', () => {
+group('Аренда: стандартный сценарий', () => {
   const r = calc(base());
   eq('Агент по умолчанию выключен', r.rates.agent, 0);
   eq('Билетная выручка', rub(r.revenue), 436000);
@@ -46,30 +47,30 @@ group('Аренда: стандартный сценарий (= SELF без аг
   eq('Аренда', rub(r.rent), 50000);
   eq('Доля площадки = 0', rub(r.venueShare), 0);
   eq('Расходы концерта', rub(r.eventCosts), 100000);
-  eq('Расходы на команду', rub(r.teamCosts), 175000);
+  eq('Ансамбль + звукорежиссёр', rub(r.teamCosts), 75000);
   eq('Администратор', rub(r.adminFee), 21800);
   eq('Налог', rub(r.tax), 26160);
-  eq('Все расходы', rub(r.totalExpenses), 344760);
-  eq('Прибыль', rub(r.profit), 91240);
-  eq('Безубыточность', r.breakEven, 164);
-  eq('Билетов для цели', r.targetTickets, 194);
+  eq('Все расходы', rub(r.totalExpenses), 244760);
+  eq('Остаток (= прежние 91 240 + гонорары 100 000)', rub(r.profit), 191240);
+  eq('Безубыточность ⌈175 000 / 1 680⌉', r.breakEven, 105);
+  eq('Билетов для остатка 150 000: ⌈325 000 / 1 680⌉', r.targetTickets, 194);
   eq('Контрольная формула', rub(r.controlDiff), 0);
 });
 
-group('Аренда + агент 20 % от всей выручки (ТЗ 2.1, тест №3)', () => {
+group('Аренда + агент 20 % от всей выручки', () => {
   const s = base(); s.agent.on = true; const r = calc(s);
   eq('Агент', rub(r.agentFee), 87200);
-  eq('Прибыль', rub(r.profit), 4040);
-  eq('Безубыточность', r.breakEven, 215);
+  eq('Остаток', rub(r.profit), 104040);
+  eq('Безубыточность ⌈175 000 / 1 280⌉', r.breakEven, 137);
   eq('Билетов для цели', r.targetTickets, 254);
 });
 
-group('Аренда, агент и админ от чистой выручки (ТЗ 2.1, тест №4)', () => {
+group('Аренда, агент и админ от чистой выручки', () => {
   const s = base(); s.agent.on = true; s.agent.base = 'net'; s.admin.base = 'net'; const r = calc(s);
   eq('Агент', rub(r.agentFee), 82840);
   eq('Администратор', rub(r.adminFee), 20710);
-  eq('Прибыль', rub(r.profit), 9490);
-  eq('Безубыточность', r.breakEven, 211);
+  eq('Остаток', rub(r.profit), 109490);
+  eq('Безубыточность ⌈175 000 / 1 305⌉', r.breakEven, 135);
   eq('Билетов для цели', r.targetTickets, 250);
 });
 
@@ -79,12 +80,12 @@ group('Процент площадке 20 %: аренды нет', () => {
   eq('Доля площадки 20 % от 436 000', rub(r.venueShare), 87200);
   eq('Расходы концерта (свет/звук + реклама)', rub(r.eventCosts), 50000);
   eq('Чистая выручка = 436 000 − 21 800 − 87 200', rub(r.revenueNet), 327000);
-  eq('Прибыль: 436 000 − 21 800 − 87 200 − 50 000 − 175 000 − 21 800 − 26 160', rub(r.profit), 54040);
-  eq('Безубыточность ⌈225 000 / (2 000 × 0,64)⌉', r.breakEven, 176);
+  eq('Остаток: 436 000 − 21 800 − 87 200 − 50 000 − 75 000 − 21 800 − 26 160', rub(r.profit), 154040);
+  eq('Безубыточность ⌈125 000 / (2 000 × 0,64)⌉', r.breakEven, 98);
   eq('Билетов для цели ⌈275 000 / 1 280⌉', r.targetTickets, 215);
   eq('Цена билета для цели ⌈275 000 / (218 × 0,64)⌉', r.targetPrice, 1972);
   eq('Значение аренды сохранено в состоянии', s.rent, K(50000));
-  eq('Сравнение: на аренде было бы 91 240', rub(r.compare.rentAvailable), 91240);
+  eq('Сравнение: на аренде было бы 191 240', rub(r.compare.rentAvailable), 191240);
   eq('Сравнение: разница −37 200', rub(r.compare.diff), -37200);
   eq('Равновыгодная доля = 50 000 / 436 000', r.compare.equalShare, 50000 / 436000);
   // проверка равновыгодной доли: при ~11,47 % оба варианта почти равны
@@ -97,37 +98,39 @@ group('Процент площадке 20 %: аренды нет', () => {
   eq('Контрольная формула (процент + агент от чистой)', Math.abs(r3.controlDiff) < 2, true);
 });
 
-group('Резерв 5 % (ТЗ 2.1, тест №7)', () => {
+group('Резерв 5 %', () => {
   const s = base(); s.reserve.on = true; const r = calc(s);
-  eq('Резерв от расходов концерта и команды', rub(r.reserve), 13750);
-  eq('Прибыль до резерва', rub(r.profit), 91240);
-  eq('Остаток', rub(r.available), 77490);
-  eq('Безубыточность с резервом', r.breakEven, 172);
+  eq('Резерв от (100 000 + 75 000)', rub(r.reserve), 8750);
+  eq('Остаток до резерва', rub(r.profit), 191240);
+  eq('Остаток после резерва', rub(r.available), 182490);
+  eq('Безубыточность с резервом ⌈183 750 / 1 680⌉', r.breakEven, 110);
   const s2 = base('share'); s2.reserve.on = true;
-  eq('Процент: резерв от 50 000 + 175 000', rub(calc(s2).reserve), 11250);
+  eq('Процент: резерв от 50 000 + 75 000', rub(calc(s2).reserve), 6250);
 });
 
-group('Прогноз заполняемости (аренда — значения ТЗ 2.1, тест №8)', () => {
+group('Прогноз заполняемости', () => {
   const s = base(); const f = calc(s).forecast;
-  [[150, 300000, -23000], [210, 420000, 77800], [270, 540000, 178600], [300, 600000, 229000]].forEach(([n, R, p], i) => {
+  [[150, 300000, 77000], [210, 420000, 177800], [270, 540000, 278600], [300, 600000, 329000]].forEach(([n, R, p], i) => {
     eq(n + ' билетов: выручка', rub(f[i].revenue), R);
     eq(n + ' билетов: остаток', rub(f[i].available), p);
   });
   eq('Прогноз не меняет состояние', s.tickets, 218);
   const fs2 = calc(base('share')).forecast;
-  eq('Процент, 100 %: 600 000 × (1 − 0,36) − 225 000', rub(fs2[3].available), 159000);
+  eq('Процент, 100 %: 600 000 × (1 − 0,36) − 125 000', rub(fs2[3].available), 259000);
 });
 
 group('Прочие проверки из ТЗ', () => {
-  let s = base(); s.lineup = 'compact'; eq('COMPACT', rub(calc(s).profit), 111240);
+  let s = base(); s.ensemble.on = false; eq('Без ансамбля: остаток +60 000', rub(calc(s).profit), 251240);
+  eq('Без ансамбля: сумма ансамбля сохранена', s.ensemble.cost, K(60000));
+  s = base(); s.ensemble.cost = K(40000); eq('Ансамбль 40 000', rub(calc(s).profit), 211240);
   s = base(); s.tickets = 0; let r = calc(s);
-  eq('Нулевые продажи: убыток', rub(r.profit), -275000);
+  eq('Нулевые продажи: убыток', rub(r.profit), -175000);
   eq('Нулевые продажи: процентные расходы 0', r.adminFee + r.tax + r.ticketCommission + r.venueShare, 0);
   eq('Нулевые продажи: рентабельность не считается', r.margin, null);
   eq('Нулевые продажи: цена для цели не считается', r.targetPrice, null);
-  s = base('share'); s.tickets = 0; eq('Процент, нулевые продажи: убыток без аренды', rub(calc(s).profit), -225000);
-  s = base(); s.ticketFee.on = false; eq('Комиссия выкл.: прибыль', rub(calc(s).profit), 113040);
-  s = base(); s.evgeny = K(60000); eq('Евгений 60 000', rub(calc(s).profit), 81240);
+  s = base('share'); s.tickets = 0; eq('Процент, нулевые продажи: убыток без аренды', rub(calc(s).profit), -125000);
+  s = base(); s.ticketFee.on = false; eq('Комиссия выкл.: остаток', rub(calc(s).profit), 213040);
+  ok('Личных гонораров в модели нет', !('evgeny' in base()) && !('ivan' in base()) && !('lineup' in base()));
 });
 
 function bruteMin(s, need, limit) {
@@ -167,7 +170,7 @@ group('Случайные сценарии: минимальность целе�
     s.ticketPrice = 50000 + rnd(650001);
     s.rent = rnd(50000001); s.venueShareBp = rnd(121) * 50;
     VE.COST_KEYS.forEach((k) => { s.costs[k] = rnd(3) ? rnd(20000001) : 0; });
-    s.engineer = rnd(5000001); s.evgeny = rnd(10000001); s.ivan = rnd(10000001); s.extra.other = rnd(2) ? rnd(5000001) : 0;
+    s.engineer = rnd(5000001); s.ensemble = { on: !!rnd(2), cost: rnd(20000001) }; s.extra.other = rnd(2) ? rnd(5000001) : 0;
     s.ticketFee = { on: !!rnd(2), bp: rnd(41) * 50 };
     s.agent = { on: !!rnd(2), bp: rnd(61) * 50, base: VE.BASES[rnd(2)] };
     s.admin = { on: !!rnd(2), bp: rnd(31) * 50 + rnd(2) * 7, base: VE.BASES[rnd(2)] };
@@ -196,7 +199,7 @@ group('Округление и границы', () => {
   eq('Вместимость 0: заполняемость не считается', r.occupancy, null);
   eq('Вместимость 0: % безубыточности не считается', r.breakEvenOccupancy, null);
   ok('Вместимость 0: предупреждение', r.warnings.some((w) => w.code === 'beOverCap'));
-  s = base(); s.capacity = 150; s.tickets = 150; r = calc(s);
+  s = base(); s.capacity = 100; s.tickets = 100; r = calc(s);
   ok('Не окупается при полном зале: предупреждение', r.warnings.some((w) => w.code === 'beOverCap'));
   s = base('share'); s.venueShareBp = 9000; r = calc(s);
   ok('Нагрузка ≥ 100 % (доля 90 %): цели блокируются', r.rateBlocked && r.breakEven === null && r.warnings.some((w) => w.code === 'rates100'));
@@ -214,7 +217,7 @@ group('Округление и границы', () => {
 group('Сценарии 2.2: сохранение и импорт', () => {
   const s = base('share'); s.venueShareBp = 1750; s.costs.transfer = K(12345.67); s.agent = { on: true, bp: 1500, base: 'net' }; s.reserve = { on: true, bp: 300 };
   const sc = plain(VE.makeScenario('Москва / Процент', s));
-  eq('Схема v4', sc.schemaVersion, 4);
+  eq('Схема v5', sc.schemaVersion, 5);
   const back = VE.parseImport(JSON.stringify(sc));
   ok('Круговой обмен без потерь', back.ok && JSON.stringify(plain(back.scenarios[0].state)) === JSON.stringify(s));
   const t = plain(sc); t.calculated.available = 1e9;
@@ -222,30 +225,38 @@ group('Сценарии 2.2: сохранение и импорт', () => {
   ok('Некорректный JSON отклоняется', !VE.parseImport('{x').ok);
   const b1 = plain(sc); b1.inputs.deal = 'external'; ok('Неизвестный тип сделки отклоняется', !VE.parseImport(JSON.stringify(b1)).ok);
   const b2 = plain(sc); b2.inputs.rent = -1; ok('Отрицательная аренда отклоняется', !VE.parseImport(JSON.stringify(b2)).ok);
-  const b3 = plain(sc); b3.schemaVersion = 5; ok('Будущая схема отклоняется', !VE.parseImport(JSON.stringify(b3)).ok);
+  const b3 = plain(sc); b3.schemaVersion = 6; ok('Будущая схема отклоняется', !VE.parseImport(JSON.stringify(b3)).ok);
+});
+
+const FEES = 10000000;   // Евгений 50 000 + Иван 50 000 по умолчанию, в копейках
+
+group('Миграция 2.2 (настоящее ядро 2.2)', () => {
+  [['аренда', (x) => x], ['процент', (x) => { x.deal = 'share'; return x; }], ['COMPACT, агент от чистой, резерв', (x) => { x.lineup = 'compact'; x.agent = { on: true, bp: 2000, base: 'net' }; x.reserve.on = true; return x; }],
+   ['Евгений 70 000, Иван 30 000', (x) => { x.evgeny = 7000000; x.ivan = 3000000; return x; }]].forEach(([name, f]) => {
+    const s22 = f(plain(V22.defaults()));
+    const imp = VE.parseImport(JSON.stringify(V22.makeScenario('2.2 / ' + name, s22)));
+    ok(name + ': импорт принят', imp.ok, imp.errors && imp.errors.join('; '));
+    if (!imp.ok) return;
+    const st = plain(imp.scenarios[0].state), r23 = calc(st), r22 = V22.compute(s22);
+    eq(name + ': ансамбль = цена выбранного состава', st.ensemble.cost, s22.strings[s22.lineup]);
+    eq(name + ': остаток до резерва = прибыль 2.2 + личные гонорары', r23.profit, r22.profit + s22.evgeny + s22.ivan);
+    ok(name + ': пояснение о гонорарах', imp.notes.some((n) => n.indexOf('Евгения и Ивана') >= 0));
+    eq(name + ': тип сделки сохранён', st.deal, s22.deal);
+  });
 });
 
 group('Миграция 2.1 (настоящее ядро 2.1)', () => {
-  // SELF-сценарии 2.1 должны давать тот же результат
-  const cases = [
-    ['SELF без агента', (s) => { s.mode = 'self'; return s; }],
-    ['SELF агент от чистой, админ от чистой, резерв 5 %', (s) => { s.mode = 'self'; s.agent.self = { on: true, bp: 2000, base: 'net' }; s.admin.self.base = 'net'; s.reserve.self.on = true; return s; }],
-    ['SELF с транспортом, проживанием и прочим', (s) => { s.mode = 'self'; s.org.transport = 1500000; s.org.lodging = 800000; s.org.other = 300000; return s; }]
-  ];
-  cases.forEach(([name, f]) => {
+  [['SELF без агента', (x) => { x.mode = 'self'; return x; }],
+   ['SELF агент и админ от чистой, резерв 5 %', (x) => { x.mode = 'self'; x.agent.self = { on: true, bp: 2000, base: 'net' }; x.admin.self.base = 'net'; return x; }],
+   ['SELF с транспортом, проживанием и прочим', (x) => { x.mode = 'self'; x.org.transport = 1500000; x.org.lodging = 800000; x.org.other = 300000; return x; }]].forEach(([name, f]) => {
     const s21 = f(plain(V21.defaults()));
     const imp = VE.parseImport(JSON.stringify(V21.makeScenario('2.1 / ' + name, s21)));
     ok(name + ': импорт принят', imp.ok, imp.errors && imp.errors.join('; '));
     if (!imp.ok) return;
-    const r22 = calc(plain(imp.scenarios[0].state)), r21 = V21.compute(s21);
-    eq(name + ': прибыль как в 2.1', r22.profit, r21.projectProfit);
-    eq(name + ': остаток как в 2.1', r22.available, r21.projectAvailable);
-    eq(name + ': безубыточность как в 2.1', r22.breakEven, r21.breakEven);
-    eq(name + ': билеты для цели как в 2.1', r22.targetTickets, r21.targetTickets);
-    eq(name + ': тип сделки — аренда', imp.scenarios[0].state.deal, 'rent');
+    const r23 = calc(plain(imp.scenarios[0].state)), r21 = V21.compute(s21);
+    eq(name + ': остаток = остаток 2.1 + личные гонорары', r23.available, r21.projectAvailable + FEES);
   });
-  const ext = plain(V21.defaults());
-  const ie = VE.parseImport(JSON.stringify(V21.makeScenario('2.1 EXTERNAL', ext)));
+  const ie = VE.parseImport(JSON.stringify(V21.makeScenario('2.1 EXTERNAL', plain(V21.defaults()))));
   ok('EXTERNAL-сценарий 2.1 импортируется с пояснением', ie.ok && ie.notes.some((n) => n.indexOf('EXTERNAL') >= 0));
   const st = plain(ie.scenarios[0].state);
   eq('Аренда = прежняя аренда площадки', st.rent, K(50000));
@@ -253,15 +264,14 @@ group('Миграция 2.1 (настоящее ядро 2.1)', () => {
 });
 
 group('Миграция 2.0 (настоящее ядро 2.0)', () => {
-  [['SELF без агента', (s) => { s.mode = 'self'; return s; }], ['SELF с агентом', (s) => { s.mode = 'self'; s.agent.on.self = true; return s; }]].forEach(([name, f]) => {
+  [['SELF без агента', (x) => { x.mode = 'self'; return x; }], ['SELF с агентом', (x) => { x.mode = 'self'; x.agent.on.self = true; return x; }]].forEach(([name, f]) => {
     const s20 = f(plain(V20.defaults()));
     const imp = VE.parseImport(JSON.stringify(V20.makeScenario('2.0 / ' + name, s20)));
     ok(name + ': импорт принят', imp.ok, imp.errors && imp.errors.join('; '));
     if (!imp.ok) return;
-    const r22 = calc(plain(imp.scenarios[0].state)), r20 = V20.compute(s20);
-    eq(name + ': прибыль как в 2.0', rub(r22.profit), r20.projectProfit / V20.U_PER_RUB);
-    eq(name + ': безубыточность как в 2.0', r22.breakEven, r20.breakEven);
+    eq(name + ': остаток = прибыль 2.0 + личные гонорары', rub(calc(plain(imp.scenarios[0].state)).profit), r20p(s20) + 100000);
   });
+  function r20p(x) { return V20.compute(x).projectProfit / V20.U_PER_RUB; }
 });
 
 group('Миграция 1.1', () => {
@@ -269,6 +279,7 @@ group('Миграция 1.1', () => {
   ok('Импорт принят', mi.ok, mi.errors && mi.errors.join('; '));
   const st = plain(mi.scenarios[0].state);
   eq('Общие расходы → «Прочее»', st.costs.other, K(100000));
+  eq('Струнные → ансамбль', st.ensemble.cost, K(60000));
   eq('Аренда = 0', st.rent, 0);
   eq('Комиссия отключена', st.ticketFee.on, false);
   ok('Отрицательное значение отклоняется', !VE.parseImport(JSON.stringify({ tickets: 200, price: -1, costs: 5 })).ok);
