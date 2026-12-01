@@ -28,7 +28,7 @@ function serve() {
 
 (async () => {
   const srv = await serve();
-  const URL = 'http://localhost:' + srv.address().port + '/VERIFICATION_Live_Economics_v2.html';
+  const URL = 'http://localhost:' + srv.address().port + '/VERIFICATION_Live_Economics_v2_1.html';
   const browser = await chromium.launch();
   const text = (page, sel) => page.$eval(sel, (e) => e.textContent.replace(/ /g, ' '));
   const errors = [];
@@ -86,18 +86,50 @@ function serve() {
 
   // билеты больше вместимости
   await page.fill('#f_tickets', '350');
-  ok('350 > 300: значение не подменено', (await page.evaluate(() => VE_APP.getState().tickets)) === 350);
-  ok('350 > 300: предупреждение показано', await page.isVisible('[data-code=overCapacity]'));
-  await page.fill('#f_tickets', '218'); await page.click('h2');
+  ok('350 > 300: значение не принято', (await page.evaluate(() => VE_APP.getState().tickets)) === 218);
+  ok('350 > 300: предупреждение у поля', (await text(page, '#row_tickets .err')).includes('больше вместимости'));
+  await page.click('h2');
+  ok('После blur восстановлено 218', (await page.inputValue('#f_tickets')) === '218');
+  await page.$eval('#row_tickets input[type=range]', (e) => { e.value = '400'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  ok('Бегунок за пределы вместимости не принимается', (await page.evaluate(() => VE_APP.getState().tickets)) === 218);
+  await page.fill('#f_capacity', '100');
+  ok('Вместимость меньше продаж не принимается', (await page.evaluate(() => VE_APP.getState().capacity)) === 300);
+  await page.click('h2');
 
   // режимы
   await page.click('[data-mode=self]');
   ok('SELF: гонорар скрыт', !(await page.isVisible('#row_fee')));
   ok('SELF: прибыль 91 240 ₽', (await kpis()).includes('91 240 ₽'));
-  ok('SELF: агент выключен', !(await page.isVisible('#row_ag')));
+  ok('SELF: агент выключен', !(await page.isVisible('#row_agent')));
+  ok('SELF: база «гонорар» недоступна', !(await page.isVisible('#blk_admin .seg button[data-v=fee]')));
+  await page.click('#blk_agent .sw');
+  ok('SELF: агент включён вручную, база — полная выручка', await page.$eval('#blk_agent .seg button[data-v=gross]', (e) => e.classList.contains('on')));
+  ok('SELF с агентом: прибыль 4 040 ₽', (await kpis()).includes('4 040 ₽'));
+  await page.click('#blk_agent .seg button[data-v=net]'); await page.click('#blk_admin .seg button[data-v=net]');
+  ok('SELF, комиссии от чистой выручки: прибыль 9 490 ₽', (await kpis()).includes('9 490 ₽'));
+  ok('SELF, комиссии от чистой выручки: безубыточность 211', (await kpis()).includes('211 билетов'));
+  await page.click('#blk_agent .seg button[data-v=gross]'); await page.click('#blk_admin .seg button[data-v=gross]'); await page.click('#blk_agent .sw');
+  await page.click('#d06 summary');
+  await page.click('#blk_res_self .sw');
+  ok('SELF резерв 5%: остаток 77 490 ₽', (await text(page, '#payouts')).includes('77 490 ₽'));
+  ok('SELF резерв 5%: безубыточность 172', (await kpis()).includes('172 билета'));
+  await page.click('#blk_res_self .sw');
   await page.click('[data-mode=external]');
   ok('Возврат в EXTERNAL: гонорар сохранён', (await page.inputValue('#f_fee')) === '300 000');
-  ok('EXTERNAL: агент включён', await page.isVisible('#row_ag'));
+  ok('EXTERNAL: агент включён', await page.isVisible('#row_agent'));
+  ok('EXTERNAL: настройки SELF не повлияли (агент от гонорара)', await page.$eval('#blk_agent .seg button[data-v=fee]', (e) => e.classList.contains('on')));
+  await page.click('#blk_agent .seg button[data-v=net]');
+  ok('EXTERNAL, агент от чистой выручки: мин. гонорар 289 708', (await text(page, '#recs')).includes('289 708 ₽'));
+  ok('Смена базы агента не меняет базу админа', await page.$eval('#blk_admin .seg button[data-v=fee]', (e) => e.classList.contains('on')));
+  await page.click('#blk_agent .seg button[data-v=fee]');
+  await page.click('#blk_res_org .sw'); await page.click('#blk_res_project .sw');
+  ok('EXTERNAL резервы: остаток организатора 9 200, проекта 23 250', (await text(page, '#payouts')).includes('9 200 ₽') && (await text(page, '#payouts')).includes('23 250 ₽'));
+  await page.click('#blk_res_org .sw'); await page.click('#blk_res_project .sw');
+  const fc = (await text(page, '#forecast')).replace(/\s+/g, ' ');
+  ok('Прогноз 70%: 210 билетов, организатор −1 000 ₽', fc.includes('210 билетов') && fc.includes('−1 000 ₽'));
+  const fcBars = await page.$$eval('#forecast .dv', (d) => d.length);
+  ok('Прогноз EXTERNAL: 8 полос (организатор + VERIFICATION)', fcBars === 8);
+  ok('Прогноз не изменил продажи', (await page.inputValue('#f_tickets')) === '218');
 
   // билетная комиссия: выключение сохраняет ставку
   await page.fill('#f_tf', '7,5');
@@ -119,6 +151,7 @@ function serve() {
   ok('Диаграммы: сумма сегментов = 100%', widths.every((x) => Math.abs(x - 100) < 0.01), widths.join(','));
   await page.fill('#f_tickets', '0');
   ok('Убыток организатора показан красным числом', (await text(page, '#charts')).includes('Убыток: −400 000 ₽'));
+  ok('Нулевая выручка: структура расходов видна', (await page.$$eval('#charts .bar', (b) => b[0].children.length)) > 0);
   const negW = await page.$$eval('#charts .bar i', (is) => is.filter((i) => parseFloat(i.style.width) < 0).length);
   ok('Нет отрицательных сегментов', negW === 0);
   await page.fill('#f_tickets', '218'); await page.click('h2');
@@ -140,7 +173,7 @@ function serve() {
   // экспорт
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export]')]);
   const exported = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
-  ok('Экспорт JSON: схема v2, имя, режим', exported.schemaVersion === 2 && exported.name === 'Москва / Полный состав' && exported.mode === 'external');
+  ok('Экспорт JSON: схема v3 (2.1), имя, режим', exported.schemaVersion === 3 && exported.appVersion === '2.1' && exported.name === 'Москва / Полный состав' && exported.mode === 'external');
 
   // импорт некорректного JSON — состояние не меняется
   let alertMsg = '';
@@ -158,13 +191,23 @@ function serve() {
   await page.waitForTimeout(200);
   ok('Импорт v1.1: расходы в «Прочие расходы»', (await page.inputValue('#f_org_other')) === '100 000' && (await page.inputValue('#f_org_venue')) === '0');
   ok('Импорт v1.1: комиссия выключена', !(await page.isChecked('#p03 .sw input')));
+  const v20 = path.join(__dirname, 'tmp-v20.json');
+  fs.writeFileSync(v20, JSON.stringify({ format: 'verification-live-economics', schemaVersion: 2, name: 'Файл 2.0', mode: 'self',
+    inputs: { capacity: 300, tickets: 218, ticketPrice: 2000, fee: 300000, organizerCosts: { venue: 50000, promo: 30000, tech: 20000, transport: 0, lodging: 0, other: 0 },
+      ticketCommission: { enabled: true, percent: 5 }, lineup: 'full', strings: { full: 60000, compact: 40000 }, soundEngineer: 15000, evgeny: 50000, ivan: 50000,
+      admin: { enabled: true, percent: 5 }, agent: { percent: 20, enabledExternal: true, enabledSelf: false }, taxPercent: 6,
+      projectExtras: { rehearsals: 0, visuals: 0, specialists: 0, insurance: 0, other: 0 }, targetProfit: 50000 } }));
+  await page.setInputFiles('#fileIn', v20);
+  await page.waitForTimeout(200);
+  ok('Импорт 2.0: SELF, прибыль 91 240 ₽ как в 2.0', (await kpis()).includes('91 240 ₽'));
+  fs.unlinkSync(v20);
   fs.unlinkSync(bad); fs.unlinkSync(v1);
 
   // копирование
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.click('[data-act=copy]');
   const clip = await page.evaluate(() => navigator.clipboard.readText());
-  ok('Копирование расчёта в буфер', clip.includes('VERIFICATION / LIVE ECONOMICS 2.0') && clip.includes('Остаток в бюджете проекта'));
+  ok('Копирование расчёта в буфер', clip.includes('VERIFICATION / LIVE ECONOMICS 2.1') && clip.includes('Прогноз заполняемости') && clip.includes('Доступный остаток проекта'));
 
   // печать (рендер print-медиа)
   await page.emulateMedia({ media: 'print' });
@@ -190,6 +233,25 @@ function serve() {
   ok('Пользователь предупреждён', (await p2.textContent('#alerts')).includes('Локальное хранилище недоступно'));
   ok('Нет JS-ошибок без localStorage', e2.length === 0, e2.join('; '));
   await ctx2.close();
+
+  console.log('\n## Перенос данных версии 2.0 из localStorage');
+  const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p4 = await ctx3.newPage();
+  await p4.goto(URL);
+  await p4.evaluate(() => {
+    localStorage.clear();
+    const inputs = { capacity: 300, tickets: 218, ticketPrice: 2000, fee: 350000, organizerCosts: { venue: 50000, promo: 30000, tech: 20000, transport: 0, lodging: 0, other: 0 },
+      ticketCommission: { enabled: true, percent: 5 }, lineup: 'full', strings: { full: 60000, compact: 40000 }, soundEngineer: 15000, evgeny: 50000, ivan: 50000,
+      admin: { enabled: true, percent: 5 }, agent: { percent: 20, enabledExternal: true, enabledSelf: false }, taxPercent: 6,
+      projectExtras: { rehearsals: 0, visuals: 0, specialists: 0, insurance: 0, other: 0 }, targetProfit: 50000 };
+    const sc = { format: 'verification-live-economics', schemaVersion: 2, name: 'Старый 2.0', mode: 'external', createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z', inputs };
+    localStorage.setItem('ve2.scenarios', JSON.stringify([Object.assign({ id: 'old1' }, sc)]));
+    localStorage.setItem('ve2.autosave', JSON.stringify({ current: { id: 'old1', name: 'Старый 2.0' }, scenario: sc }));
+  });
+  await p4.reload();
+  ok('Автосохранение 2.0 перенесено (гонорар 350 000)', (await p4.inputValue('#f_fee')) === '350 000');
+  ok('Библиотека 2.0 перенесена', (await p4.$$eval('#scnList option', (o) => o.map((x) => x.textContent).join())).includes('Старый 2.0'));
+  await ctx3.close();
 
   ok('Нет JS-ошибок на странице', errors.length === 0, errors.join('; '));
 

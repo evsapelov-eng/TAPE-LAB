@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VERIFICATION / LIVE ECONOMICS 2.1</title>
+<meta name="theme-color" content="#101114">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LIVE ECON">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+:root{
+  --bg:#101114; --panel:#191B20; --border:#33363D;
+  --text:#F4F4F3; --muted:#A9ADB6; --accent:#D6FA65;
+  --pos:#D6FA65; --neg:#FF9A94;
+  --c-main:#8B94A8; --c-main2:#6A7286; --c-main3:#B3BACA; --c-main4:#4F5565;
+  --c-comm:#D0A469; --c-comm2:#9E7A45; --c-tax:#7887CA; --c-fee:#E4E6EA; --c-res:#5C6170;
+  --radius:16px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.4;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  overflow-x:hidden}
+.wrap{max-width:980px;margin:0 auto}
+.num,.money{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;white-space:nowrap}
+button{font:inherit;color:inherit}
+.hidden{display:none!important}
+
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0 18px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.brand{font-weight:800;letter-spacing:.14em;font-size:20px;line-height:1.1}
+.brand span{color:var(--muted);font-weight:500}
+.brand small{display:block;margin-top:6px;font-size:11px;letter-spacing:.18em;color:var(--muted);font-weight:600}
+.scn-name{font-size:13px;color:var(--muted);text-align:right;min-width:0;overflow-wrap:anywhere}
+.scn-name b{color:var(--text);font-weight:600}
+
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:6px;margin-bottom:16px}
+.mode button{background:transparent;border:0;border-radius:11px;padding:10px 12px;text-align:left;cursor:pointer;min-height:48px;touch-action:manipulation}
+.mode button b{display:block;letter-spacing:.14em;font-size:14px}
+.mode button span{display:block;font-size:12px;color:var(--muted)}
+.mode button.on{background:var(--accent);color:#101114}
+.mode button.on span{color:#2b3510}
+
+.alerts:empty{display:none}
+.alerts{display:grid;gap:8px;margin-bottom:16px}
+.alert{border:1px solid var(--neg);color:var(--neg);background:rgba(255,154,148,.07);border-radius:12px;padding:10px 12px;font-size:13px}
+.alert.info{border-color:var(--border);color:var(--muted);background:transparent}
+
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:760px){.grid{grid-template-columns:1fr 1fr}.span2{grid-column:1/-1}}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;min-width:0}
+.ph{display:flex;align-items:baseline;gap:10px;margin:0 0 14px}
+.ph .no{color:var(--accent);font-weight:700;font-size:12px;letter-spacing:.12em}
+.ph h2{margin:0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.ph .sub{margin-left:auto;font-size:12px;color:var(--muted);text-align:right}
+
+.row{padding:10px 0;border-top:1px solid #24262c}
+.row:first-of-type{border-top:0}
+.rl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.rl label{font-size:13px;color:var(--muted);min-width:0}
+.val{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.val input{width:8.6em;background:#111317;border:1px solid var(--border);border-radius:8px;color:var(--text);font:inherit;font-size:16px;font-weight:600;
+  text-align:right;padding:6px 8px;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
+.val input.short{width:5em}
+.val input:focus{outline:none;border-color:var(--accent)}
+.val input.bad{border-color:var(--neg);color:var(--neg)}
+.val .u{color:var(--muted);font-size:13px;min-width:1.2em}
+.err{color:var(--neg);font-size:12px;margin-top:6px}
+.hint{color:var(--muted);font-size:12px;margin-top:6px}
+.hint b{color:var(--text);font-weight:600}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;margin:0;touch-action:pan-y;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--border);border-radius:2px}
+input[type=range]::-moz-range-track{height:4px;background:var(--border);border-radius:2px}
+input[type=range]::-moz-range-progress{height:4px;background:var(--accent);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--accent);border:0;margin-top:-10px}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--accent);border:0}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.quick button,.btn{background:transparent;border:1px solid var(--border);border-radius:10px;padding:9px 6px;cursor:pointer;font-size:13px;font-variant-numeric:tabular-nums;min-height:40px;touch-action:manipulation}
+.quick button.on{background:var(--accent);border-color:var(--accent);color:#101114;font-weight:700}
+.btn:hover,.quick button:hover{border-color:var(--muted)}
+.btn.primary{border-color:var(--accent);color:var(--accent)}
+.btn.danger{color:var(--neg)}
+
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#111317;border:1px solid var(--border);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:7px;padding:8px 6px;cursor:pointer;font-size:12px;letter-spacing:.06em;min-height:38px;touch-action:manipulation;min-width:0}
+.seg button b{display:block;font-size:12px;letter-spacing:.12em}
+.seg button span{display:block;color:var(--muted);font-size:11px}
+.seg button.on{background:var(--accent);color:#101114}
+.seg button.on span{color:#2b3510}
+.seg.small{margin-top:10px}
+.seg.small button b{letter-spacing:.04em;font-size:12px}
+.seg-label{font-size:12px;color:var(--muted);margin-top:10px}
+.seg-label + .seg.small{margin-top:4px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:2px 0;-webkit-user-select:none;user-select:none}
+.sw .t{font-size:14px}
+.sw .t small{display:block;color:var(--muted);font-size:12px}
+.sw input{position:absolute;opacity:0;pointer-events:none}
+.sw .k{flex-shrink:0;width:46px;height:28px;border-radius:14px;background:var(--border);position:relative;transition:background .15s}
+.sw .k::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.sw input:checked + .k{background:var(--accent)}
+.sw input:checked + .k::after{transform:translateX(18px);background:#101114}
+.sw input:focus-visible + .k{outline:2px solid var(--accent);outline-offset:2px}
+.block{border:1px solid #2a2d33;border-radius:12px;padding:12px;margin-top:10px}
+.block:first-child{margin-top:0}
+.block .row{padding:8px 0 0}
+
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-top:1px solid #24262c;font-size:14px}
+.kv:first-child{border-top:0}
+.kv .k{color:var(--muted);min-width:0}
+.kv .v{font-weight:600}
+.kv.total{border-top:1px solid var(--border);margin-top:4px;padding-top:10px}
+.kv.total .k{color:var(--text);font-weight:600}
+.kv-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+
+details.extra{margin-top:10px;border:1px solid #2a2d33;border-radius:12px;padding:0 12px}
+details.extra summary{cursor:pointer;padding:12px 0;font-size:13px;color:var(--muted);list-style:none;display:flex;justify-content:space-between;gap:8px}
+details.extra summary::-webkit-details-marker{display:none}
+details.extra summary::before{content:"+";color:var(--accent);font-weight:700;margin-right:8px}
+details.extra[open] summary::before{content:"−"}
+details.extra summary .ttl{margin-right:auto}
+details.extra > .block:last-child{margin-bottom:12px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.kpi{border:1px solid var(--border);border-radius:12px;padding:12px;min-width:0}
+.kpi .l{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.kpi .n{font-size:26px;font-weight:700;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .s{font-size:12px;color:var(--muted);margin-top:4px}
+.kpi.hl{border-color:var(--accent)}
+@media (max-width:400px){.kpi .n{font-size:23px}}
+
+.chart{margin-top:6px}
+.chart + .chart{margin-top:22px}
+.chart h3{margin:0 0 8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.chart h3 .money{color:var(--text)}
+.bar{display:flex;height:28px;border-radius:8px;overflow:hidden;background:#111317;border:1px solid var(--border)}
+.bar i{display:block;height:100%;min-width:0;border-right:1px solid var(--panel)}
+.bar i:last-child{border-right:0}
+.loss{margin-top:8px;font-size:14px;color:var(--neg);font-weight:600}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:2px 16px;margin-top:10px;font-size:12px}
+.legend div{display:flex;align-items:center;gap:8px;padding:3px 0;min-width:0}
+.legend s{width:10px;height:10px;border-radius:2px;flex-shrink:0;text-decoration:none}
+.legend .lb{color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.legend .lv{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend .lp{color:var(--muted);width:3.4em;text-align:right;font-variant-numeric:tabular-nums}
+
+.scale{position:relative;height:74px;margin:8px 6px 0}
+.scale .track{position:absolute;left:0;right:0;top:34px;height:8px;background:#111317;border:1px solid var(--border);border-radius:4px}
+.scale .zone{position:absolute;top:34px;height:8px;background:var(--accent);border-radius:4px}
+.scale .mk{position:absolute;top:26px;width:2px;height:24px;margin-left:-1px;background:var(--muted)}
+.scale .mk.cur{width:4px;margin-left:-2px;background:var(--text);top:22px;height:32px;border-radius:2px}
+.scale .mk.rec{background:transparent;border-left:2px dashed var(--accent);width:0}
+.scale .tg{position:absolute;font-size:10px;letter-spacing:.08em;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+.scale .tg.up{top:6px}.scale .tg.dn{top:56px}
+.scale .tg.cur{color:var(--text);font-weight:700}
+.scale .tg.rec{color:var(--accent)}
+
+/* FORECAST */
+.fc-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-bottom:12px}
+.fc{border-top:1px solid #24262c;padding:10px 0}
+.fc:first-child{border-top:0}
+.fc-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:13px}
+.fc-h b{font-size:15px;color:var(--text)}
+.fc-h .m{color:var(--muted)}
+.fc-l{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:6px;font-size:12px}
+.fc-l .lb{color:var(--muted);overflow-wrap:anywhere}
+.fc-l .v{font-weight:600;font-size:14px;text-align:right;min-width:7.5em}
+.dv{position:relative;height:12px;background:#111317;border:1px solid var(--border);border-radius:3px}
+.dv .z{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
+.dv .f{position:absolute;top:1px;bottom:1px;border-radius:2px}
+@media (max-width:420px){.fc-l{grid-template-columns:minmax(0,1fr) auto}.fc-l .dv{grid-column:1/-1;order:3}}
+
+.act-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+select{width:100%;background:#111317;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+.meta{font-size:12px;color:var(--muted);margin-top:8px}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:#101114;padding:10px 14px;border-radius:10px;font-size:13px;max-width:calc(100% - 32px);z-index:10;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+footer{color:var(--muted);font-size:11px;margin-top:20px;text-align:center}
+.print-only{display:none}
+
+@media print{
+  @page{margin:12mm}
+  :root{--bg:#fff;--panel:#fff;--border:#bbb;--text:#111;--muted:#555;--pos:#3b6b00;--neg:#b3261e}
+  body{background:#fff;color:#111;padding:0;font-size:11px}
+  .mode,.actions,input[type=range],.quick,.toast,footer,.sw .k,.seg button:not(.on),details.extra summary::before{display:none!important}
+  .seg{display:block;border:0;padding:0}
+  .print-only{display:block}
+  .panel,.kpi,.fc{break-inside:avoid;border-color:#bbb}
+  .grid{grid-template-columns:1fr 1fr}
+  .val input{border:0;background:transparent;color:#111;padding:0;width:auto;max-width:9em}
+  details.extra{border:0;padding:0}
+  .bar,.bar i,.legend s,.scale .zone,.dv .f{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .kpi .n{font-size:18px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">VERIFICATION <span>/</span> LIVE ECONOMICS 2.1<small>КОНЦЕРТНАЯ ЭКОНОМИКА · ФИНАНСОВОЕ ПЛАНИРОВАНИЕ</small></div>
+    <div class="scn-name" id="scnName"></div>
+  </header>
+  <div class="print-only" id="printHead"></div>
+
+  <nav class="mode" id="modeSwitch" aria-label="Модель организации концерта">
+    <button type="button" data-mode="external"><b>EXTERNAL</b><span>Внешний организатор</span></button>
+    <button type="button" data-mode="self"><b>SELF</b><span>Свой концерт</span></button>
+  </nav>
+
+  <div class="alerts" id="alerts" role="status" aria-live="polite"></div>
+
+  <main class="grid">
+    <section class="panel" id="p01">
+      <div class="ph"><span class="no">01</span><h2>Параметры мероприятия</h2></div>
+      <div id="c01"></div>
+    </section>
+
+    <section class="panel" id="p02">
+      <div class="ph"><span class="no">02</span><h2 id="h02">Расходы организатора</h2><span class="sub" id="s02"></span></div>
+      <div id="c02"></div>
+      <div class="kv total"><span class="k">Итого расходы</span><span class="v money" id="orgTotal"></span></div>
+    </section>
+
+    <section class="panel" id="p03">
+      <div class="ph"><span class="no">03</span><h2>Билетная экономика</h2></div>
+      <div id="c03"></div>
+      <div id="o03" style="margin-top:8px"></div>
+    </section>
+
+    <section class="panel" id="p04">
+      <div class="ph"><span class="no">04</span><h2>Расходы VERIFICATION</h2></div>
+      <div id="c04"></div>
+    </section>
+
+    <section class="panel" id="p05">
+      <div class="ph"><span class="no">05</span><h2>Комиссии и налоговый резерв</h2><span class="sub" id="s05"></span></div>
+      <div id="c05"></div>
+    </section>
+
+    <section class="panel" id="p06">
+      <div class="ph"><span class="no">06</span><h2>Непредвиденные расходы</h2><span class="sub money" id="s06"></span></div>
+      <details class="extra" id="d06" style="margin-top:0">
+        <summary><span class="ttl">Резерв на непредвиденные расходы</span><span id="s06b"></span></summary>
+        <div id="c06"></div>
+      </details>
+      <div class="hint">Резерв не является фактическим расходом: он уменьшает доступный остаток и учитывается в рекомендуемых показателях.</div>
+    </section>
+
+    <section class="panel span2" id="p07">
+      <div class="ph"><span class="no">07</span><h2>Распределение финансов</h2></div>
+      <div id="charts"></div>
+    </section>
+
+    <section class="panel span2" id="p08">
+      <div class="ph"><span class="no">08</span><h2>Финансовый результат</h2></div>
+      <div class="kpis" id="kpis"></div>
+      <div id="payouts" style="margin-top:14px"></div>
+    </section>
+
+    <section class="panel span2" id="p09">
+      <div class="ph"><span class="no">09</span><h2>Прогноз заполняемости</h2><span class="sub">полный расчёт для каждого сценария</span></div>
+      <div class="fc-sum" id="fcSum"></div>
+      <div id="forecast"></div>
+    </section>
+
+    <section class="panel span2" id="p10">
+      <div class="ph"><span class="no">10</span><h2>Рекомендуемые показатели</h2></div>
+      <div id="c10"></div>
+      <div class="kpis" id="recs" style="margin-top:10px"></div>
+      <div id="recNote"></div>
+      <div id="scaleBox"></div>
+    </section>
+
+    <section class="panel span2 actions" id="pAct">
+      <div class="ph"><span class="no">ACT</span><h2>Управление сценариями</h2><span class="sub" id="storeState"></span></div>
+      <select id="scnList" aria-label="Сохранённые сценарии"></select>
+      <div class="act-grid">
+        <button class="btn primary" type="button" data-act="save">Сохранить</button>
+        <button class="btn" type="button" data-act="saveAs">Сохранить как…</button>
+        <button class="btn" type="button" data-act="load">Загрузить</button>
+        <button class="btn" type="button" data-act="dup">Дублировать</button>
+        <button class="btn" type="button" data-act="rename">Переименовать</button>
+        <button class="btn danger" type="button" data-act="del">Удалить</button>
+        <button class="btn" type="button" data-act="export">Экспорт JSON</button>
+        <button class="btn" type="button" data-act="import">Импорт JSON</button>
+        <button class="btn" type="button" data-act="copy">Копировать расчёт</button>
+        <button class="btn" type="button" data-act="print">Печать / PDF</button>
+        <button class="btn danger" type="button" data-act="reset">Сброс параметров</button>
+      </div>
+      <input type="file" id="fileIn" accept="application/json,.json" class="hidden">
+      <div class="meta" id="scnMeta"></div>
+    </section>
+  </main>
+  <footer>Расчётная модель для финансового планирования. Не является системой налогового учёта. Экономика организатора — до его собственных неучтённых налогов.</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* CALC-CORE-BEGIN */
+/*
+ * Расчётное ядро VERIFICATION / LIVE ECONOMICS 2.1. Чистые функции, без DOM и хранилища.
+ * Деньги — целые копейки. Ставки — целые базисные пункты (1 % = 100 б.п.).
+ * Каждая процентная статья округляется до копейки (половина копейки — вверх),
+ * итоговая прибыль складывается из фактически округлённых статей.
+ */
+var VE = (function () {
+  'use strict';
+  var APP_VERSION = '2.1';
+  var SCHEMA_VERSION = 3;          // 1 — v1.1, 2 — v2.0, 3 — v2.1
+  var BP = 10000;
+  var LIMITS = { money: 10000000000, ticketPrice: 10000000, tickets: 20000, searchTickets: 10000000, searchRub: 1000000000 };
+  var MODES = ['external', 'self'];
+  var BASES = { external: ['fee', 'gross', 'net'], self: ['gross', 'net'] };
+  var ORG_KEYS = ['venue', 'promo', 'tech', 'transport', 'lodging', 'other'];
+  var EXTRA_KEYS = ['rehearsals', 'visuals', 'specialists', 'insurance', 'other'];
+  var OCCUPANCY_BP = [5000, 7000, 9000, 10000];
+
+  function ceilDiv(a, b) { var q = Math.floor(a / b); while (q * b < a) q++; while ((q - 1) * b >= a) q--; return q; }
+  function floorDiv(a, b) { var q = Math.floor(a / b); while (q * b > a) q--; while ((q + 1) * b <= a) q++; return q; }
+  function bigCeil(a, b) {         // a ≥ 0, b > 0, точное деление больших чисел
+    var A = BigInt(a), B = BigInt(b), q = A / B;
+    if (q * B < A) q = q + BigInt(1);
+    return Number(q);
+  }
+  /* процент от суммы с округлением до копейки, половина вверх; base ≥ 0 */
+  function pct(base, bp) {
+    var p = base * bp;
+    if (Number.isSafeInteger(p)) return floorDiv(p + BP / 2, BP);
+    return Number((BigInt(base) * BigInt(bp) + BigInt(BP / 2)) / BigInt(BP));
+  }
+  function sumObj(o) { var s = 0; for (var k in o) s += o[k]; return s; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function defaults() {
+    return {
+      mode: 'external',
+      capacity: 300, tickets: 218, ticketPrice: 200000, fee: 30000000,
+      org: { venue: 5000000, promo: 3000000, tech: 2000000, transport: 0, lodging: 0, other: 0 },
+      ticketFee: { on: true, bp: 500 },
+      lineup: 'full', strings: { full: 6000000, compact: 4000000 },
+      engineer: 1500000, evgeny: 5000000, ivan: 5000000,
+      extra: { rehearsals: 0, visuals: 0, specialists: 0, insurance: 0, other: 0 },
+      agent: { external: { on: true, bp: 2000, base: 'fee' }, self: { on: false, bp: 2000, base: 'gross' } },
+      admin: { external: { on: true, bp: 500, base: 'fee' }, self: { on: true, bp: 500, base: 'gross' } },
+      taxBp: 600,
+      reserve: { org: { on: false, bp: 500 }, project: { on: false, bp: 500 }, self: { on: false, bp: 500 } },
+      targetProfit: 5000000
+    };
+  }
+
+  /* ---------- Валидация ---------- */
+  function isInt(v) { return typeof v === 'number' && Number.isSafeInteger(v); }
+  function checkState(s) {
+    var e = [];
+    function money(v, n, max) { if (!isInt(v) || v < 0 || v > (max || LIMITS.money)) e.push(n + ': недопустимая сумма'); }
+    function rate(v, n) { if (!isInt(v) || v < 0 || v > BP) e.push(n + ': недопустимая ставка'); }
+    function bool(v, n) { if (typeof v !== 'boolean') e.push(n + ': ожидается true/false'); }
+    if (!s || typeof s !== 'object') return ['Пустое состояние'];
+    if (MODES.indexOf(s.mode) < 0) e.push('mode: неизвестный режим');
+    if (!isInt(s.capacity) || s.capacity < 0 || s.capacity > LIMITS.tickets) e.push('capacity: недопустимое значение');
+    if (!isInt(s.tickets) || s.tickets < 0 || s.tickets > LIMITS.tickets) e.push('tickets: недопустимое значение');
+    else if (isInt(s.capacity) && s.tickets > s.capacity) e.push('tickets: продано билетов (' + s.tickets + ') больше вместимости (' + s.capacity + ')');
+    money(s.ticketPrice, 'ticketPrice', LIMITS.ticketPrice);
+    money(s.fee, 'fee');
+    if (!s.org) e.push('org: отсутствует'); else ORG_KEYS.forEach(function (k) { money(s.org[k], 'org.' + k); });
+    if (!s.ticketFee) e.push('ticketFee: отсутствует'); else { bool(s.ticketFee.on, 'ticketFee.on'); rate(s.ticketFee.bp, 'ticketFee.bp'); }
+    if (s.lineup !== 'full' && s.lineup !== 'compact') e.push('lineup: неизвестный состав');
+    if (!s.strings) e.push('strings: отсутствует'); else { money(s.strings.full, 'strings.full'); money(s.strings.compact, 'strings.compact'); }
+    money(s.engineer, 'engineer'); money(s.evgeny, 'evgeny'); money(s.ivan, 'ivan');
+    if (!s.extra) e.push('extra: отсутствует'); else EXTRA_KEYS.forEach(function (k) { money(s.extra[k], 'extra.' + k); });
+    ['agent', 'admin'].forEach(function (k) {
+      if (!s[k]) { e.push(k + ': отсутствует'); return; }
+      MODES.forEach(function (m) {
+        var c = s[k][m];
+        if (!c) { e.push(k + '.' + m + ': отсутствует'); return; }
+        bool(c.on, k + '.' + m + '.on'); rate(c.bp, k + '.' + m + '.bp');
+        if (BASES[m].indexOf(c.base) < 0) e.push(k + '.' + m + '.base: недопустимая база');
+      });
+    });
+    rate(s.taxBp, 'taxBp');
+    if (!s.reserve) e.push('reserve: отсутствует'); else ['org', 'project', 'self'].forEach(function (k) {
+      var r = s.reserve[k]; if (!r) { e.push('reserve.' + k + ': отсутствует'); return; }
+      bool(r.on, 'reserve.' + k + '.on'); rate(r.bp, 'reserve.' + k + '.bp');
+    });
+    money(s.targetProfit, 'targetProfit');
+    return e;
+  }
+
+  /* ---------- Базовый расчёт одного состояния (без целевых показателей) ---------- */
+  function core(s) {
+    var m = s.mode, N = s.tickets, T = s.ticketPrice, R = N * T;
+    var b = s.ticketFee.on ? s.ticketFee.bp : 0;
+    var B = pct(R, b), Rnet = R - B;
+    var ag = s.agent[m], ad = s.admin[m];
+    var a = ag.on ? ag.bp : 0, d = ad.on ? ad.bp : 0, t = s.taxBp;
+    var O = sumObj(s.org);
+    var stringsK = s.strings[s.lineup], team = stringsK + s.engineer, personal = s.evgeny + s.ivan, extras = sumObj(s.extra);
+    var C = team + personal + extras;
+    var G = m === 'external' ? s.fee : 0;
+    function base(k) { return k === 'fee' ? G : (k === 'gross' ? R : Rnet); }
+    var x = {
+      mode: m, tickets: N, ticketPrice: T,
+      rates: { ticket: b, agent: a, admin: d, tax: t },
+      agentBaseKind: ag.base, adminBaseKind: ad.base,
+      revenue: R, ticketCommission: B, revenueNet: Rnet,
+      orgCosts: O, orgParts: { venue: s.org.venue, promo: s.org.promo, tech: s.org.tech, logisticsOther: s.org.transport + s.org.lodging + s.org.other },
+      strings: stringsK, engineer: s.engineer, team: team, evgeny: s.evgeny, ivan: s.ivan, personal: personal,
+      extras: extras, fixedProject: C, fee: G,
+      agentBase: base(ag.base), adminBase: base(ad.base),
+      taxBase: m === 'external' ? G : R
+    };
+    x.agentFee = pct(x.agentBase, a);
+    x.adminFee = pct(x.adminBase, d);
+    x.tax = pct(x.taxBase, t);
+    if (m === 'external') {
+      x.reserveOrg = s.reserve.org.on ? pct(O, s.reserve.org.bp) : 0;
+      x.reserveProject = s.reserve.project.on ? pct(C, s.reserve.project.bp) : 0;
+      x.orgProfit = R - B - G - O;
+      x.orgAvailable = x.orgProfit - x.reserveOrg;
+      x.projectExpenses = C + x.agentFee + x.adminFee + x.tax;
+      x.projectProfit = G - x.projectExpenses;
+      x.projectAvailable = x.projectProfit - x.reserveProject;
+      x.reserve = x.reserveProject;
+    } else {
+      x.reserveOrg = 0; x.reserveProject = 0;
+      x.reserveSelf = s.reserve.self.on ? pct(O + C, s.reserve.self.bp) : 0;
+      x.totalExpenses = O + C + B + x.agentFee + x.adminFee + x.tax;
+      x.projectExpenses = x.totalExpenses;
+      x.projectProfit = R - x.totalExpenses;
+      x.projectAvailable = x.projectProfit - x.reserveSelf;
+      x.reserve = x.reserveSelf;
+      x.orgProfit = null; x.orgAvailable = null;
+    }
+    return x;
+  }
+
+  function withPatch(s, patch) { var o = {}; for (var k in s) o[k] = s[k]; for (var p in patch) o[p] = patch[p]; return o; }
+
+  /* Минимальное целое n ≥ lo, для которого ok(n) истинно; старт — теоретическая оценка x.
+     Проверяет предыдущее значение (исключает завышение) и при необходимости увеличивает (исключает занижение). */
+  function minimalOk(x, ok, lo, hiLimit) {
+    if (x < lo) x = lo;
+    if (x > hiLimit) return { value: x, verified: false };
+    var good, bad, step = 1, c;
+    if (ok(x)) {
+      good = x;
+      for (;;) {
+        c = good - step;
+        if (c < lo) { if (good === lo) return { value: lo, verified: true }; if (ok(lo)) return { value: lo, verified: true }; bad = lo; break; }
+        if (ok(c)) { good = c; step *= 2; } else { bad = c; break; }
+      }
+    } else {
+      bad = x;
+      for (;;) {
+        c = bad + step;
+        if (c > hiLimit) { if (!ok(hiLimit)) return { value: null, verified: false }; good = hiLimit; break; }
+        if (ok(c)) { good = c; break; }
+        bad = c; step *= 2;
+      }
+    }
+    while (good - bad > 1) { var mid = Math.floor((good + bad) / 2); if (ok(mid)) good = mid; else bad = mid; }
+    return { value: good, verified: true };
+  }
+
+  /* эффективная процентная нагрузка SELF в единицах BP² (точная дробь) */
+  function selfRateBP2(s) {
+    var b = s.ticketFee.on ? s.ticketFee.bp : 0;
+    var ag = s.agent.self, ad = s.admin.self;
+    function eff(c) { if (!c.on) return 0; return c.base === 'net' ? c.bp * (BP - b) : c.bp * BP; }
+    return b * BP + eff(ag) + eff(ad) + s.taxBp * BP;
+  }
+
+  /* ---------- Полный расчёт ---------- */
+  function compute(s) {
+    var errs = checkState(s);
+    if (errs.length) throw new Error('Некорректное состояние: ' + errs.join('; '));
+    var r = core(s);
+    var P = s.targetProfit, T = s.ticketPrice, N = s.tickets, K = s.capacity;
+    r.targetProfit = P;
+    r.occupancy = K > 0 ? N / K : null;
+
+    if (s.mode === 'external') {
+      var ag = s.agent.external, ad = s.admin.external;
+      var q = s.taxBp + (ag.on && ag.base === 'fee' ? ag.bp : 0) + (ad.on && ad.base === 'fee' ? ad.bp : 0);
+      var F = (ag.base !== 'fee' ? r.agentFee : 0) + (ad.base !== 'fee' ? r.adminFee : 0);
+      r.q = q; r.F = F; r.rateSumBp = q;
+      r.rateBlocked = q >= BP;
+      var feeOk = function (need) { return function (rub) { return core(withPatch(s, { fee: rub * 100 })).projectAvailable >= need; }; };
+      if (!r.rateBlocked) {
+        var minTheo = ceilDiv((r.fixedProject + r.reserveProject + F) * BP, (BP - q) * 100);
+        var recTheo = ceilDiv((r.fixedProject + r.reserveProject + F + P) * BP, (BP - q) * 100);
+        r.minFeeTheory = minTheo; r.recFeeTheory = recTheo;
+        r.minFee = minimalOk(minTheo, feeOk(0), 0, LIMITS.searchRub).value;
+        r.recFee = minimalOk(recTheo, feeOk(P), 0, LIMITS.searchRub).value;
+      } else { r.minFee = null; r.recFee = null; }
+      r.maxFee = floorDiv(r.revenue - r.ticketCommission - r.orgCosts - r.reserveOrg, 100);
+      r.zone = r.minFee !== null && r.maxFee >= 0 && r.maxFee >= r.minFee;
+      r.targetInZone = r.zone && r.recFee !== null && r.recFee <= r.maxFee;
+      r.availableAtMaxFee = r.maxFee >= 0 ? core(withPatch(s, { fee: r.maxFee * 100 })).projectAvailable : null;
+      var b = r.rates.ticket;
+      if (T > 0 && b < BP) {
+        var beTheo = ceilDiv((s.fee + r.orgCosts + r.reserveOrg) * BP, T * (BP - b));
+        r.orgBreakEven = minimalOk(beTheo, function (n) { return core(withPatch(s, { tickets: n })).orgAvailable >= 0; }, 0, LIMITS.searchTickets).value;
+      } else r.orgBreakEven = null;
+      r.breakEven = r.orgBreakEven;
+      r.targetTickets = null; r.targetPrice = null;
+    } else {
+      var r2 = selfRateBP2(s), BP2 = BP * BP, den = BP2 - r2;
+      r.rateEff = r2 / BP2; r.rateSumBp = r2 / BP;
+      r.rateBlocked = den <= 0;
+      var fixed = r.orgCosts + r.fixedProject + r.reserveSelf;
+      r.projectProfitCheck = r.revenue * den / BP2 - r.orgCosts - r.fixedProject;  // контроль (без округления статей)
+      r.controlDiff = r.projectProfit - r.projectProfitCheck;
+      var tOk = function (need) { return function (n) { return core(withPatch(s, { tickets: n })).projectAvailable >= need; }; };
+      if (!r.rateBlocked && T > 0) {
+        r.breakEven = minimalOk(bigCeil(fixed * BP2, T * den), tOk(0), 0, LIMITS.searchTickets).value;
+        r.targetTickets = minimalOk(bigCeil((fixed + P) * BP2, T * den), tOk(P), 0, LIMITS.searchTickets).value;
+      } else { r.breakEven = null; r.targetTickets = null; }
+      if (!r.rateBlocked && N > 0) {
+        r.targetPrice = minimalOk(bigCeil((fixed + P) * BP2, N * den * 100),
+          function (rub) { return core(withPatch(s, { ticketPrice: rub * 100 })).projectAvailable >= P; }, 0, LIMITS.searchRub).value;
+      } else r.targetPrice = null;
+      r.orgBreakEven = null; r.minFee = null; r.recFee = null; r.maxFee = null; r.zone = false; r.targetInZone = false;
+    }
+    r.projectMargin = s.mode === 'external' ? (r.fee > 0 ? r.projectProfit / r.fee : null) : (r.revenue > 0 ? r.projectProfit / r.revenue : null);
+    r.orgMargin = s.mode === 'external' && r.revenue > 0 ? r.orgProfit / r.revenue : null;
+    r.profitGap = r.projectAvailable - P;
+    r.breakEvenOccupancy = (K > 0 && r.breakEven !== null) ? r.breakEven / K : null;
+    r.forecast = forecast(s);
+    r.warnings = warnings(s, r);
+    return r;
+  }
+
+  /* ---------- Прогноз заполняемости: независимые полные расчёты, состояние не меняется ---------- */
+  function forecast(s) {
+    return OCCUPANCY_BP.map(function (occ) {
+      var n = floorDiv(s.capacity * occ, BP);
+      var c = core(withPatch(s, { tickets: n }));
+      return { occupancyBp: occ, tickets: n, revenue: c.revenue, orgAvailable: c.orgAvailable, projectAvailable: c.projectAvailable, projectProfit: c.projectProfit, orgProfit: c.orgProfit };
+    });
+  }
+
+  function warnings(s, r) {
+    var w = [];
+    var pctTxt = function (v) { return (Math.round(v * 100) / 100).toString().replace('.', ','); };
+    if (r.rateBlocked) w.push({ code: 'rates100', text: 'Эффективная процентная нагрузка (' + pctTxt(r.rateSumBp / 100) + '%) достигает или превышает 100%. Целевые показатели не рассчитываются.' });
+    if (s.ticketPrice === 0) w.push({ code: 'zeroPrice', text: 'Средняя стоимость билета равна 0 — точку безубыточности рассчитать невозможно.' });
+    if (s.mode === 'self') {
+      if (r.breakEven !== null && r.breakEven > s.capacity) w.push({ code: 'beOverCap', text: 'Даже при полной заполняемости концерт не окупится при текущих параметрах.' });
+      else if (r.targetTickets !== null && r.targetTickets > s.capacity) w.push({ code: 'targetOverCap', text: 'Желаемая прибыль недостижима при текущей средней цене билета: нужно ' + r.targetTickets + ' билетов при вместимости ' + s.capacity + '.' });
+    } else {
+      if (r.orgBreakEven !== null && r.orgBreakEven > s.capacity) w.push({ code: 'beOverCap', text: 'Даже при полной заполняемости концерт не окупится для организатора при текущих параметрах (нужно ' + r.orgBreakEven + ' билетов).' });
+      if (r.maxFee !== null && r.maxFee < 0) w.push({ code: 'orgNegative', text: 'Организатор не окупает даже собственные расходы: максимальный гонорар отрицательный.' });
+      else if (!r.rateBlocked && !r.zone) w.push({ code: 'noZone', text: 'При текущих параметрах отсутствует гонорар, обеспечивающий безубыточность обеих сторон.' });
+      else if (!r.rateBlocked && !r.targetInZone) w.push({ code: 'targetOutOfZone', text: 'Желаемая прибыль VERIFICATION недостижима без убытка организатора.' });
+    }
+    return w;
+  }
+
+  /* ---------- Сериализация (₽ и % в JSON) ---------- */
+  function k2r(k) { return k / 100; }
+  function bp2p(v) { return v / 100; }
+  function toInputs(s) {
+    var o = {}; ORG_KEYS.forEach(function (k) { o[k] = k2r(s.org[k]); });
+    var e = {}; EXTRA_KEYS.forEach(function (k) { e[k] = k2r(s.extra[k]); });
+    var cm = {};
+    MODES.forEach(function (m) {
+      cm[m] = {};
+      ['agent', 'admin'].forEach(function (k) { cm[m][k] = { enabled: s[k][m].on, percent: bp2p(s[k][m].bp), base: s[k][m].base }; });
+    });
+    return {
+      capacity: s.capacity, tickets: s.tickets, ticketPrice: k2r(s.ticketPrice), fee: k2r(s.fee),
+      organizerCosts: o,
+      ticketCommission: { enabled: s.ticketFee.on, percent: bp2p(s.ticketFee.bp) },
+      lineup: s.lineup, strings: { full: k2r(s.strings.full), compact: k2r(s.strings.compact) },
+      soundEngineer: k2r(s.engineer), evgeny: k2r(s.evgeny), ivan: k2r(s.ivan),
+      projectExtras: e,
+      commissions: cm,
+      taxPercent: bp2p(s.taxBp),
+      reserves: { organizer: { enabled: s.reserve.org.on, percent: bp2p(s.reserve.org.bp) },
+        project: { enabled: s.reserve.project.on, percent: bp2p(s.reserve.project.bp) },
+        self: { enabled: s.reserve.self.on, percent: bp2p(s.reserve.self.bp) } },
+      targetProfit: k2r(s.targetProfit)
+    };
+  }
+  /* Снимок итогов в рублях с копейками — только для информации, при импорте игнорируется */
+  function snapshot(s) {
+    try {
+      var r = compute(s), k = function (v) { return v === null || v === undefined ? null : v / 100; };
+      var o = { note: 'Справочно. При загрузке не используется — расчёт выполняется заново.',
+        revenue: k(r.revenue), ticketCommission: k(r.ticketCommission), revenueNet: k(r.revenueNet),
+        agentFee: k(r.agentFee), adminFee: k(r.adminFee), taxReserve: k(r.tax), contingencyReserve: k(r.reserve),
+        projectProfitBeforeReserve: k(r.projectProfit), projectAvailable: k(r.projectAvailable) };
+      if (s.mode === 'external') { o.organizerProfitBeforeReserve = k(r.orgProfit); o.organizerReserve = k(r.reserveOrg); o.organizerAvailable = k(r.orgAvailable); o.minFee = r.minFee; o.recommendedFee = r.recFee; o.maxFee = r.maxFee; }
+      else { o.breakEvenTickets = r.breakEven; o.targetTickets = r.targetTickets; o.targetTicketPrice = r.targetPrice; }
+      return o;
+    } catch (e) { return null; }
+  }
+  function makeScenario(name, s, createdAt, updatedAt) {
+    var now = new Date().toISOString();
+    return { format: 'verification-live-economics', appVersion: APP_VERSION, schemaVersion: SCHEMA_VERSION, name: name,
+      createdAt: createdAt || now, updatedAt: updatedAt || now, mode: s.mode,
+      units: { money: 'RUB', rates: 'percent' }, inputs: toInputs(s), calculated: snapshot(s) };
+  }
+
+  /* строгие преобразования */
+  function rubToKop(v, path, errs, max) {
+    if (typeof v !== 'number' || !isFinite(v)) { errs.push(path + ': ожидается число'); return 0; }
+    if (v < 0) { errs.push(path + ': отрицательное значение'); return 0; }
+    var k = Math.round(v * 100);
+    if (Math.abs(k - v * 100) > 1e-6) { errs.push(path + ': более двух знаков после запятой'); return 0; }
+    if (k > (max || LIMITS.money)) { errs.push(path + ': слишком большое значение'); return 0; }
+    return k;
+  }
+  function pctToBp(v, path, errs) {
+    if (typeof v !== 'number' || !isFinite(v)) { errs.push(path + ': ожидается число'); return 0; }
+    if (v < 0 || v > 100) { errs.push(path + ': ставка вне диапазона 0–100%'); return 0; }
+    var b = Math.round(v * 100);
+    if (Math.abs(b - v * 100) > 1e-6) { errs.push(path + ': более двух знаков после запятой'); return 0; }
+    return b;
+  }
+  function intIn(v, path, errs, max) { if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > max) { errs.push(path + ': ожидается целое число 0–' + max); return 0; } return v; }
+  function boolIn(v, path, errs) { if (typeof v !== 'boolean') { errs.push(path + ': ожидается true/false'); return false; } return v; }
+
+  /* Сценарий версии 2.0 (schemaVersion 2) или 2.1 (schemaVersion 3) → состояние */
+  function fromScenario(sc) {
+    var ver = sc.schemaVersion, errs = [], missing = [], notes = [], d = defaults(), s = clone(d);
+    var i = sc.inputs;
+    if (!i || typeof i !== 'object') return { ok: false, errors: ['Нет блока inputs'] };
+    function has(o, k) { return o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k) && o[k] !== undefined; }
+    function opt(o, k, path, fn, defv) { if (has(o, k)) return fn(o[k], path); missing.push(path); return defv; }
+    var M = function (v, p) { return rubToKop(v, p, errs); };
+    var PC = function (v, p) { return pctToBp(v, p, errs); };
+    var BO = function (v, p) { return boolIn(v, p, errs); };
+    if (sc.mode === 'external' || sc.mode === 'self') s.mode = sc.mode; else errs.push('mode: неизвестный режим');
+    s.capacity = opt(i, 'capacity', 'capacity', function (v, p) { return intIn(v, p, errs, LIMITS.tickets); }, d.capacity);
+    s.tickets = opt(i, 'tickets', 'tickets', function (v, p) { return intIn(v, p, errs, LIMITS.tickets); }, d.tickets);
+    s.ticketPrice = opt(i, 'ticketPrice', 'ticketPrice', function (v, p) { return rubToKop(v, p, errs, LIMITS.ticketPrice); }, d.ticketPrice);
+    s.fee = opt(i, 'fee', 'fee', M, d.fee);
+    var oc = i.organizerCosts || {};
+    ORG_KEYS.forEach(function (k) { s.org[k] = opt(oc, k, 'organizerCosts.' + k, M, d.org[k]); });
+    var tc = i.ticketCommission || {};
+    s.ticketFee.on = opt(tc, 'enabled', 'ticketCommission.enabled', BO, d.ticketFee.on);
+    s.ticketFee.bp = opt(tc, 'percent', 'ticketCommission.percent', PC, d.ticketFee.bp);
+    if (has(i, 'lineup')) { if (i.lineup === 'full' || i.lineup === 'compact') s.lineup = i.lineup; else errs.push('lineup: неизвестный состав'); } else missing.push('lineup');
+    var st = i.strings || {};
+    s.strings.full = opt(st, 'full', 'strings.full', M, d.strings.full);
+    s.strings.compact = opt(st, 'compact', 'strings.compact', M, d.strings.compact);
+    s.engineer = opt(i, 'soundEngineer', 'soundEngineer', M, d.engineer);
+    s.evgeny = opt(i, 'evgeny', 'evgeny', M, d.evgeny);
+    s.ivan = opt(i, 'ivan', 'ivan', M, d.ivan);
+    var ex = i.projectExtras || {};
+    EXTRA_KEYS.forEach(function (k) { s.extra[k] = opt(ex, k, 'projectExtras.' + k, M, d.extra[k]); });
+    s.taxBp = opt(i, 'taxPercent', 'taxPercent', PC, d.taxBp);
+    s.targetProfit = opt(i, 'targetProfit', 'targetProfit', M, d.targetProfit);
+
+    if (ver === 3) {
+      var cm = i.commissions || {};
+      MODES.forEach(function (m) {
+        ['agent', 'admin'].forEach(function (k) {
+          var src = (cm[m] || {})[k] || {}, path = 'commissions.' + m + '.' + k;
+          s[k][m].on = opt(src, 'enabled', path + '.enabled', BO, d[k][m].on);
+          s[k][m].bp = opt(src, 'percent', path + '.percent', PC, d[k][m].bp);
+          if (has(src, 'base')) { if (BASES[m].indexOf(src.base) >= 0) s[k][m].base = src.base; else errs.push(path + '.base: недопустимая база «' + src.base + '»'); }
+          else missing.push(path + '.base');
+        });
+      });
+      var rs = i.reserves || {};
+      [['org', 'organizer'], ['project', 'project'], ['self', 'self']].forEach(function (p) {
+        var src = rs[p[1]] || {}, path = 'reserves.' + p[1];
+        s.reserve[p[0]].on = opt(src, 'enabled', path + '.enabled', BO, d.reserve[p[0]].on);
+        s.reserve[p[0]].bp = opt(src, 'percent', path + '.percent', PC, d.reserve[p[0]].bp);
+      });
+    } else {
+      // версия 2.0: одна ставка агента и администратора на оба режима, базы как в 2.0, резервов нет
+      var ag = i.agent || {}, ad = i.admin || {};
+      var abp = opt(ag, 'percent', 'agent.percent', PC, 2000);
+      s.agent.external.bp = abp; s.agent.self.bp = abp;
+      s.agent.external.on = opt(ag, 'enabledExternal', 'agent.enabledExternal', BO, true);
+      s.agent.self.on = opt(ag, 'enabledSelf', 'agent.enabledSelf', BO, false);
+      var aon = opt(ad, 'enabled', 'admin.enabled', BO, true), dbp = opt(ad, 'percent', 'admin.percent', PC, 500);
+      s.admin.external.on = aon; s.admin.self.on = aon; s.admin.external.bp = dbp; s.admin.self.bp = dbp;
+      notes.push('Миграция 2.0 → 2.1: базы комиссий как в 2.0 (EXTERNAL — гонорар, SELF — полная выручка), резервы отключены.');
+    }
+    if (errs.length) return { ok: false, errors: errs };
+    var ce = checkState(s);
+    if (ce.length) return { ok: false, errors: ce };
+    if (missing.length) notes.push('Поля отсутствовали и заполнены значениями по умолчанию: ' + missing.join(', '));
+    return { ok: true, state: s, notes: notes };
+  }
+
+  /* ---------- Миграция версии 1.1 ---------- */
+  var V1_ALIASES = {
+    capacity: ['capacity', 'venuecapacity', 'cap', 'hall', 'vmestimost'],
+    tickets: ['tickets', 'sold', 'ticketssold', 'soldtickets', 'ticketsold', 'n', 'qty', 'audience'],
+    ticketPrice: ['price', 'ticketprice', 'avgprice', 'averageprice', 'avgticket', 'avgticketprice', 'averageticketprice', 't'],
+    fee: ['fee', 'gonorar', 'honorar', 'artistfee', 'concertfee', 'g', 'verificationfee', 'bandfee'],
+    orgCosts: ['costs', 'orgcosts', 'organizercosts', 'organisercosts', 'expenses', 'orgexpenses', 'organizerexpenses', 'o', 'promoter', 'promotercosts', 'other'],
+    strings: ['strings', 'stringscost', 'quintet', 'ensemble', 'stringsfee'],
+    lineup: ['lineup', 'composition', 'sostav', 'format', 'band'],
+    engineer: ['engineer', 'sound', 'soundengineer', 'foh', 'fohengineer', 'soundfee'],
+    evgeny: ['evgeny', 'evgeniy', 'evgenii', 'evgenij', 'zhenya', 'eugene', 'evgenyfee'],
+    ivan: ['ivan', 'vanya', 'ivanfee'],
+    agent: ['agent', 'agentpct', 'agentpercent', 'agentrate', 'booking', 'bookingagent', 'bookingpct'],
+    admin: ['admin', 'adminpct', 'adminpercent', 'adminrate', 'katya', 'manager', 'managerpct'],
+    tax: ['tax', 'taxpct', 'taxpercent', 'taxrate', 'usn'],
+    targetProfit: ['target', 'targetprofit', 'desiredprofit', 'goal', 'goalprofit'],
+    name: ['name', 'title', 'scenario', 'label']
+  };
+  function flatten(obj, depth, out) {
+    out = out || {};
+    if (depth > 4 || !obj || typeof obj !== 'object') return out;
+    Object.keys(obj).forEach(function (k) {
+      var v = obj[k], nk = String(k).toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (v && typeof v === 'object' && !Array.isArray(v)) flatten(v, depth + 1, out);
+      else if (!(nk in out)) out[nk] = v;
+    });
+    return out;
+  }
+  function migrateV1(raw) {
+    var f = flatten(raw, 0), s = defaults(), found = [], errs = [];
+    function pick(field) { var al = V1_ALIASES[field]; for (var j = 0; j < al.length; j++) if (Object.prototype.hasOwnProperty.call(f, al[j])) return { key: al[j], v: f[al[j]] }; return null; }
+    function num(p, field) {
+      var v = p.v;
+      if (typeof v === 'string' && /^\s*[\d\s.,]+\s*$/.test(v)) v = Number(v.replace(/\s/g, '').replace(',', '.'));
+      if (typeof v !== 'number' || !isFinite(v)) { errs.push(field + ' (' + p.key + '): не число'); return null; }
+      if (v < 0) { errs.push(field + ' (' + p.key + '): отрицательное значение'); return null; }
+      return v;
+    }
+    function money(field, setter) { var p = pick(field); if (!p) return; var v = num(p, field); if (v === null) return; var k = Math.round(v * 100); if (k > LIMITS.money) { errs.push(field + ': слишком большое значение'); return; } setter(k); found.push(field); }
+    function pctF(field, setter) { var p = pick(field); if (!p || typeof p.v === 'boolean') return; var v = num(p, field); if (v === null) return; if (v > 0 && v < 1) v = v * 100; if (v > 100) { errs.push(field + ': ставка больше 100%'); return; } setter(Math.round(v * 100)); found.push(field); }
+    function int(field, setter) { var p = pick(field); if (!p) return; var v = num(p, field); if (v === null) return; if (!Number.isInteger(v) || v > LIMITS.tickets) { errs.push(field + ': ожидается целое число'); return; } setter(v); found.push(field); }
+    int('capacity', function (v) { s.capacity = v; });
+    int('tickets', function (v) { s.tickets = v; });
+    money('ticketPrice', function (k) { s.ticketPrice = Math.min(k, LIMITS.ticketPrice); });
+    money('fee', function (k) { s.fee = k; });
+    s.org = { venue: 0, promo: 0, tech: 0, transport: 0, lodging: 0, other: 0 };
+    money('orgCosts', function (k) { s.org.other = k; });
+    var lp = pick('lineup');
+    if (lp && typeof lp.v === 'string') {
+      var lv = lp.v.toLowerCase();
+      if (/compact|сокр|small|ансамбл/.test(lv)) { s.lineup = 'compact'; found.push('lineup'); }
+      else if (/full|полн|квинтет|quintet/.test(lv)) { s.lineup = 'full'; found.push('lineup'); }
+    }
+    money('strings', function (k) { s.strings[s.lineup] = k; });
+    money('engineer', function (k) { s.engineer = k; });
+    money('evgeny', function (k) { s.evgeny = k; });
+    money('ivan', function (k) { s.ivan = k; });
+    pctF('agent', function (b) { s.agent.external.bp = b; s.agent.self.bp = b; s.agent.external.on = b > 0; });
+    pctF('admin', function (b) { s.admin.external.bp = b; s.admin.self.bp = b; s.admin.external.on = b > 0; });
+    pctF('tax', function (b) { s.taxBp = b; });
+    money('targetProfit', function (k) { s.targetProfit = k; });
+    s.mode = 'external';
+    s.agent.external.base = 'fee'; s.admin.external.base = 'fee';
+    s.ticketFee = { on: false, bp: 500 };
+    if (errs.length) return { ok: false, errors: errs };
+    if (found.filter(function (x) { return x !== 'lineup'; }).length < 2) return { ok: false, errors: ['Формат файла не распознан: не найдено параметров версии 1.1'] };
+    var ce = checkState(s);
+    if (ce.length) return { ok: false, errors: ce };
+    var np = pick('name');
+    return { ok: true, state: s, name: np && typeof np.v === 'string' ? np.v : null,
+      notes: ['Импорт версии 1.1. Распознаны: ' + found.join(', ') + '. Общие расходы организатора перенесены в «Прочие расходы», билетная комиссия и резервы отключены, базы комиссий — гонорар.'] };
+  }
+
+  function parseScenarioObject(sc) {
+    var ver = sc.schemaVersion;
+    if (typeof ver === 'number' && ver > SCHEMA_VERSION) return { ok: false, errors: ['версия схемы ' + ver + ' новее поддерживаемой'] };
+    if ((ver === 2 || ver === 3) && sc.inputs) return fromScenario(sc);
+    return migrateV1(sc);
+  }
+
+  function parseImport(text) {
+    var raw;
+    try { raw = JSON.parse(text); } catch (e) { return { ok: false, errors: ['Некорректный JSON: ' + e.message] }; }
+    if (!raw || typeof raw !== 'object') return { ok: false, errors: ['Ожидается JSON-объект'] };
+    var list = Array.isArray(raw) ? raw : (Array.isArray(raw.scenarios) ? raw.scenarios : [raw]);
+    if (!list.length) return { ok: false, errors: ['Файл не содержит сценариев'] };
+    var out = [], allErr = [], notes = [];
+    list.forEach(function (sc, idx) {
+      var tag = list.length > 1 ? 'Сценарий ' + (idx + 1) + ': ' : '';
+      if (!sc || typeof sc !== 'object') { allErr.push(tag + 'не объект'); return; }
+      var res = parseScenarioObject(sc);
+      if (!res.ok) { res.errors.forEach(function (e) { allErr.push(tag + e); }); return; }
+      res.notes.forEach(function (n) { notes.push(tag + n); });
+      out.push({ name: typeof sc.name === 'string' && sc.name.trim() ? sc.name.trim().slice(0, 120) : (res.name || 'Импортированный сценарий'),
+        createdAt: typeof sc.createdAt === 'string' ? sc.createdAt : null, state: res.state, fromVersion: sc.schemaVersion || 1 });
+    });
+    if (allErr.length) return { ok: false, errors: allErr };
+    return { ok: true, scenarios: out, notes: notes };
+  }
+
+  return { APP_VERSION: APP_VERSION, SCHEMA_VERSION: SCHEMA_VERSION, BP: BP, LIMITS: LIMITS, MODES: MODES, BASES: BASES,
+    ORG_KEYS: ORG_KEYS, EXTRA_KEYS: EXTRA_KEYS, OCCUPANCY_BP: OCCUPANCY_BP,
+    defaults: defaults, clone: clone, checkState: checkState, core: core, compute: compute, forecast: forecast,
+    makeScenario: makeScenario, fromScenario: fromScenario, parseScenarioObject: parseScenarioObject, migrateV1: migrateV1, parseImport: parseImport,
+    pct: pct, ceilDiv: ceilDiv, floorDiv: floorDiv, minimalOk: minimalOk };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = VE;
+/* CALC-CORE-END */
+</script>
+
+<script>
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  var $ = function (id) { return document.getElementById(id); };
+  var NB = ' ', RUB = '₽';
+
+  /* ---------- Форматирование ---------- */
+  function group(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, NB); }
+  function fmtK(k) {                         // копейки → «300 000 ₽» / «2 168,92 ₽»
+    if (k === null || k === undefined) return '—';
+    var a = Math.abs(k), r = Math.floor(a / 100), c = a % 100;
+    return (k < 0 ? '−' : '') + group(r) + (c ? ',' + String(c).padStart(2, '0') : '') + NB + RUB;
+  }
+  function fmtRub(r) { if (r === null || r === undefined) return '—'; return (r < 0 ? '−' : '') + group(Math.abs(r)) + NB + RUB; }
+  function fmtKopIn(k) { var r = Math.floor(k / 100), c = k % 100; return group(r).replace(/ /g, ' ') + (c ? ',' + String(c).padStart(2, '0') : ''); }
+  function fmtBp(bp) { return (bp / 100).toFixed(2).replace(/\.?0+$/, '').replace('.', ','); }
+  function fmtPct(x) { if (x === null || x === undefined || !isFinite(x)) return '—'; var v = x * 100; return (v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',') + '%'; }
+  function cls(v) { return v > 0 ? 'pos' : (v < 0 ? 'neg' : ''); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function plural(n, a, b, c) { var m10 = n % 10, m100 = n % 100; if (m10 === 1 && m100 !== 11) return a; if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return b; return c; }
+  function tix(n) { return n === null || n === undefined ? '—' : group(n) + NB + plural(n, 'билет', 'билета', 'билетов'); }
+  var BASE_NAMES = { fee: 'гонорар VERIFICATION', gross: 'полная билетная выручка', net: 'выручка после билетной комиссии' };
+
+  function parseInput(str, kind) {
+    var s = String(str).replace(/[\s  ]/g, '').replace(/₽|руб\.?|%/gi, '').replace(',', '.');
+    if (s === '') return { err: 'Введите число' };
+    if (/^-/.test(s)) return { err: 'Отрицательные значения недопустимы' };
+    if (!/^\d+(\.\d+)?$/.test(s)) return { err: 'Некорректное число' };
+    var parts = s.split('.'), dec = parts[1] || '';
+    if (kind === 'int') { if (dec && /[1-9]/.test(dec)) return { err: 'Только целое число' }; return { v: Number(parts[0]) }; }
+    if (dec.length > 2) return { err: 'Не больше двух знаков после запятой' };
+    return { v: Number(parts[0]) * 100 + Number((dec + '00').slice(0, 2)) };
+  }
+
+  /* ---------- Состояние ---------- */
+  var state = VE.defaults();
+  var current = { id: null, name: null };
+  var store = { ok: false };
+  var binds = [];
+  var lastRes = null;
+  function emit() { render(); autosave(); }
+
+  /* ---------- Элементы управления ---------- */
+  function slider(parent, o) {
+    var id = 'f_' + o.id, row = document.createElement('div');
+    row.className = 'row'; row.id = 'row_' + o.id;
+    var unit = o.kind === 'money' ? RUB : (o.kind === 'pct' ? '%' : (o.unit || ''));
+    row.innerHTML = '<div class="rl"><label for="' + id + '">' + o.label + '</label><span class="val"><input id="' + id + '" type="text" inputmode="' + (o.kind === 'int' ? 'numeric' : 'decimal') + '" autocomplete="off" spellcheck="false" class="' + (o.kind === 'money' ? '' : 'short') + '"><span class="u">' + unit + '</span></span></div>' +
+      '<input type="range" min="' + o.min + '" max="' + o.max + '" step="' + o.step + '" aria-label="' + o.label + '">' +
+      '<div class="err hidden"></div>' + (o.hint ? '<div class="hint"></div>' : '');
+    parent.appendChild(row);
+    var txt = row.querySelector('input[type=text]'), rng = row.querySelector('input[type=range]');
+    var err = row.querySelector('.err'), hint = row.querySelector('.hint');
+    var scale = o.kind === 'int' ? 1 : 100;
+    function display(v) { return o.kind === 'int' ? group(v).replace(/ /g, ' ') : (o.kind === 'pct' ? fmtBp(v) : fmtKopIn(v)); }
+    function showErr(m) { err.textContent = m || ''; err.classList.toggle('hidden', !m); txt.classList.toggle('bad', !!m); }
+    function check(v) {
+      if (o.maxManual !== undefined && v > o.maxManual) return 'Максимум: ' + display(o.maxManual) + ' ' + unit;
+      return o.accept ? o.accept(v) : null;
+    }
+    rng.addEventListener('input', function () {
+      var v = Math.round(Number(rng.value) * scale), e = check(v);
+      if (e) { showErr(e); rng.value = String(o.get() / scale); return; }   // значение не принимается
+      showErr(''); o.set(v); emit();
+    });
+    txt.addEventListener('input', function () {
+      var p = parseInput(txt.value, o.kind);
+      if (p.err) { showErr(p.err); return; }
+      var e = check(p.v);
+      if (e) { showErr(e); return; }
+      showErr(''); o.set(p.v); emit();
+    });
+    txt.addEventListener('blur', function () {
+      if (txt.classList.contains('bad')) { toast('Значение «' + txt.value + '» не принято. Оставлено: ' + display(o.get()) + ' ' + unit, 4500); showErr(''); }
+      txt.value = display(o.get());
+    });
+    txt.addEventListener('keydown', function (e) { if (e.key === 'Enter') txt.blur(); });
+    var ctl = {
+      row: row, txt: txt, showErr: showErr,
+      sync: function () { var v = o.get(); if (document.activeElement !== txt) txt.value = display(v); if (document.activeElement !== rng) rng.value = String(v / scale); },
+      hint: function (h) { if (hint) hint.innerHTML = h; }
+    };
+    binds.push(ctl.sync);
+    return ctl;
+  }
+
+  function toggle(parent, o) {
+    var lab = document.createElement('label');
+    lab.className = 'sw';
+    lab.innerHTML = '<span class="t">' + o.label + '<small></small></span><input type="checkbox" role="switch"><span class="k" aria-hidden="true"></span>';
+    parent.appendChild(lab);
+    var cb = lab.querySelector('input'), sub = lab.querySelector('small');
+    cb.addEventListener('change', function () { o.set(cb.checked); emit(); });
+    binds.push(function () { cb.checked = o.get(); });
+    return { el: lab, cb: cb, sub: function (t) { sub.textContent = t; } };
+  }
+
+  function segment(parent, o) {
+    var d = document.createElement('div');
+    d.className = 'seg' + (o.small ? ' small' : '');
+    d.setAttribute('role', 'group');
+    if (o.aria) d.setAttribute('aria-label', o.aria);
+    var btns = o.items.map(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('data-v', it.value);
+      b.innerHTML = '<b>' + it.label + '</b><span>' + it.sub + '</span>';
+      b.addEventListener('click', function () { o.set(it.value); emit(); });
+      d.appendChild(b);
+      return { b: b, it: it };
+    });
+    binds.push(function () {
+      var vis = 0;
+      btns.forEach(function (x) {
+        var show = !x.it.visible || x.it.visible();
+        x.b.classList.toggle('hidden', !show); if (show) vis++;
+        var on = o.get() === x.it.value; x.b.classList.toggle('on', on); x.b.setAttribute('aria-pressed', on);
+      });
+      d.style.gridTemplateColumns = 'repeat(' + vis + ',minmax(0,1fr))';
+    });
+    parent.appendChild(d);
+    return d;
+  }
+
+  function kv(parent, label, id, extraCls) {
+    var d = document.createElement('div');
+    d.className = 'kv' + (extraCls ? ' ' + extraCls : '');
+    d.innerHTML = '<span class="k">' + label + '</span><span class="v money" id="' + id + '"></span>';
+    parent.appendChild(d);
+    return d;
+  }
+  function el(parent, tag, className, html) { var e = document.createElement(tag); if (className) e.className = className; if (html) e.innerHTML = html; parent.appendChild(e); return e; }
+
+  /* ---------- Построение интерфейса ---------- */
+  var C = {}, MAXM = VE.LIMITS.money;
+  function build() {
+    var c01 = $('c01');
+    C.capacity = slider(c01, { id: 'capacity', label: 'Вместимость площадки', kind: 'int', unit: 'мест', min: 0, max: 2000, step: 1, maxManual: VE.LIMITS.tickets, hint: true,
+      accept: function (v) { return v < state.tickets ? 'Вместимость не может быть меньше проданных билетов (' + state.tickets + '). Сначала уменьшите продажи.' : null; },
+      get: function () { return state.capacity; }, set: function (v) { state.capacity = v; } });
+    C.tickets = slider(c01, { id: 'tickets', label: 'Продано билетов', kind: 'int', unit: 'шт', min: 0, max: 2000, step: 1, maxManual: VE.LIMITS.tickets, hint: true,
+      accept: function (v) { return v > state.capacity ? 'Продано не может быть больше вместимости площадки (' + state.capacity + '). Значение не принято.' : null; },
+      get: function () { return state.tickets; }, set: function (v) { state.tickets = v; } });
+    C.price = slider(c01, { id: 'price', label: 'Средняя стоимость билета', kind: 'money', min: 500, max: 7000, step: 100, maxManual: VE.LIMITS.ticketPrice,
+      get: function () { return state.ticketPrice; }, set: function (v) { state.ticketPrice = v; } });
+    C.fee = slider(c01, { id: 'fee', label: 'Гонорар VERIFICATION', kind: 'money', min: 0, max: 1000000, step: 5000, maxManual: MAXM,
+      get: function () { return state.fee; }, set: function (v) { state.fee = v; } });
+    var q = el(C.fee.row, 'div', 'quick');
+    [200000, 250000, 300000, 350000, 400000, 450000].forEach(function (r) {
+      var b = el(q, 'button', '', group(r) + NB + RUB); b.type = 'button';
+      b.addEventListener('click', function () { state.fee = r * 100; emit(); });
+      binds.push(function () { var on = state.fee === r * 100; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    });
+
+    var c02 = $('c02');
+    [['venue', 'Аренда площадки', 500000, 5000], ['promo', 'Реклама', 300000, 5000], ['tech', 'Техническое обеспечение', 300000, 5000],
+     ['transport', 'Транспорт и логистика', 300000, 5000], ['lodging', 'Проживание', 200000, 5000], ['other', 'Прочие расходы', 300000, 1000]].forEach(function (x) {
+      C['org_' + x[0]] = slider(c02, { id: 'org_' + x[0], label: x[1], kind: 'money', min: 0, max: x[2], step: x[3], maxManual: MAXM,
+        get: function () { return state.org[x[0]]; }, set: function (v) { state.org[x[0]] = v; } });
+    });
+
+    var c03 = $('c03');
+    C.tfToggle = toggle(c03, { label: 'Билетная комиссия', get: function () { return state.ticketFee.on; }, set: function (v) { state.ticketFee.on = v; } });
+    C.tf = slider(c03, { id: 'tf', label: 'Ставка комиссии (предварительное допущение)', kind: 'pct', min: 0, max: 20, step: 0.5, maxManual: 10000,
+      get: function () { return state.ticketFee.bp; }, set: function (v) { state.ticketFee.bp = v; } });
+    var o03 = $('o03');
+    kv(o03, 'Билетная выручка', 'o_rev'); kv(o03, 'Билетная комиссия', 'o_tfee'); kv(o03, 'Выручка после комиссии', 'o_rnet', 'total');
+
+    var c04 = $('c04');
+    segment(c04, { aria: 'Концертный состав', items: [{ value: 'full', label: 'FULL', sub: 'Полный состав' }, { value: 'compact', label: 'COMPACT', sub: 'Сокращённый состав' }],
+      get: function () { return state.lineup; }, set: function (v) { state.lineup = v; } });
+    C.strings = slider(c04, { id: 'strings', label: 'Струнные', kind: 'money', min: 0, max: 200000, step: 1000, maxManual: MAXM, hint: true,
+      get: function () { return state.strings[state.lineup]; }, set: function (v) { state.strings[state.lineup] = v; } });
+    C.engineer = slider(c04, { id: 'engineer', label: 'Звукорежиссёр', kind: 'money', min: 0, max: 100000, step: 1000, maxManual: MAXM,
+      get: function () { return state.engineer; }, set: function (v) { state.engineer = v; } });
+    C.evgeny = slider(c04, { id: 'evgeny', label: 'Гонорар Евгения', kind: 'money', min: 0, max: 150000, step: 5000, maxManual: MAXM,
+      get: function () { return state.evgeny; }, set: function (v) { state.evgeny = v; } });
+    C.ivan = slider(c04, { id: 'ivan', label: 'Гонорар Ивана', kind: 'money', min: 0, max: 150000, step: 5000, maxManual: MAXM,
+      get: function () { return state.ivan; }, set: function (v) { state.ivan = v; } });
+    var det = el(c04, 'details', 'extra');
+    det.innerHTML = '<summary><span class="ttl">Дополнительные расходы проекта</span><span class="money" id="extraSum"></span></summary>';
+    [['rehearsals', 'Репетиции'], ['visuals', 'Визуальное сопровождение'], ['specialists', 'Дополнительные специалисты'], ['insurance', 'Страховые взносы'], ['other', 'Прочие расходы проекта']].forEach(function (x) {
+      C['ex_' + x[0]] = slider(det, { id: 'ex_' + x[0], label: x[1], kind: 'money', min: 0, max: 300000, step: 1000, maxManual: MAXM,
+        get: function () { return state.extra[x[0]]; }, set: function (v) { state.extra[x[0]] = v; } });
+    });
+    var fx = el(c04, 'div'); fx.style.marginTop = '8px';
+    kv(fx, 'Фиксированные расходы проекта', 'o_fixed', 'total');
+
+    var c05 = $('c05');
+    C.agent = commissionBlock(c05, 'agent', 'Букинг-агент', 'Вознаграждение агента', 30);
+    C.admin = commissionBlock(c05, 'admin', 'Администратор (Катя)', 'Комиссия администратора', 15);
+    var bTax = el(c05, 'div', 'block');
+    C.tax = slider(bTax, { id: 'tax', label: 'Налоговый резерв', kind: 'pct', min: 0, max: 20, step: 0.5, maxManual: 10000, hint: true,
+      get: function () { return state.taxBp; }, set: function (v) { state.taxBp = v; } });
+
+    var c06 = $('c06');
+    C.resOrg = reserveBlock(c06, 'org', 'Резерв организатора', 'от фиксированных расходов организатора');
+    C.resProject = reserveBlock(c06, 'project', 'Резерв VERIFICATION', 'от фиксированных расходов проекта');
+    C.resSelf = reserveBlock(c06, 'self', 'Резерв мероприятия', 'от фиксированных расходов концерта и проекта');
+
+    C.target = slider($('c10'), { id: 'target', label: 'Желаемая прибыль VERIFICATION', kind: 'money', min: 0, max: 150000, step: 5000, maxManual: MAXM,
+      get: function () { return state.targetProfit; }, set: function (v) { state.targetProfit = v; } });
+
+    Array.prototype.forEach.call(document.querySelectorAll('#modeSwitch button'), function (b) {
+      b.addEventListener('click', function () { state.mode = b.getAttribute('data-mode'); emit(); });
+      binds.push(function () { var on = state.mode === b.getAttribute('data-mode'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    });
+  }
+
+  function commissionBlock(parent, key, title, rateLabel, maxPct) {
+    var blk = el(parent, 'div', 'block');
+    blk.id = 'blk_' + key;
+    var cur = function () { return state[key][state.mode]; };
+    var tg = toggle(blk, { label: title, get: function () { return cur().on; }, set: function (v) { cur().on = v; } });
+    var body = el(blk, 'div');
+    el(body, 'div', 'seg-label', 'База расчёта');
+    segment(body, { small: true, aria: 'База расчёта: ' + title, items: [
+      { value: 'fee', label: 'Гонорар', sub: 'VERIFICATION', visible: function () { return state.mode === 'external'; } },
+      { value: 'gross', label: 'Выручка', sub: 'полная' },
+      { value: 'net', label: 'После комиссии', sub: 'билетной' }],
+      get: function () { return cur().base; }, set: function (v) { cur().base = v; } });
+    var sl = slider(body, { id: key, label: rateLabel, kind: 'pct', min: 0, max: maxPct, step: 0.5, maxManual: 10000,
+      get: function () { return cur().bp; }, set: function (v) { cur().bp = v; } });
+    return { toggle: tg, body: body, slider: sl };
+  }
+
+  function reserveBlock(parent, key, title, sub) {
+    var blk = el(parent, 'div', 'block');
+    blk.id = 'blk_res_' + key;
+    var tg = toggle(blk, { label: title, get: function () { return state.reserve[key].on; }, set: function (v) { state.reserve[key].on = v; } });
+    tg.sub(sub);
+    var sl = slider(blk, { id: 'res_' + key, label: 'Ставка резерва', kind: 'pct', min: 0, max: 20, step: 1, maxManual: 10000,
+      get: function () { return state.reserve[key].bp; }, set: function (v) { state.reserve[key].bp = v; } });
+    return { blk: blk, toggle: tg, slider: sl };
+  }
+
+  /* ---------- Визуализация ---------- */
+  function stacked(title, totalLabel, segs, available, profitBefore) {
+    segs = segs.filter(function (x) { return x.v > 0; });
+    var exp = segs.reduce(function (a, x) { return a + x.v; }, 0);
+    var all = segs.slice();
+    if (available > 0) all.push({ label: 'Доступный остаток', v: available, color: 'var(--pos)' });
+    var total = exp + (available > 0 ? available : 0);
+    var h = '<div class="chart"><h3><span>' + title + '</span><span class="money">' + totalLabel + '</span></h3><div class="bar" role="img" aria-label="' + esc(title) + '">';
+    if (total > 0) all.forEach(function (x) { h += '<i style="width:' + (x.v / total * 100).toFixed(4) + '%;background:' + x.color + '" title="' + esc(x.label + ': ' + fmtK(x.v)) + '"></i>'; });
+    h += '</div>';
+    if (available < 0) h += '<div class="loss">' + (profitBefore < 0 ? 'Убыток: ' + fmtK(profitBefore) + (available !== profitBefore ? ' · с резервом ' + fmtK(available) : '') : 'Дефицит после резерва: ' + fmtK(available)) + ' · диаграмма нормализована по сумме расходов и резервов</div>';
+    if (total > 0) {
+      h += '<div class="legend">';
+      all.forEach(function (x) { h += '<div><s style="background:' + x.color + '"></s><span class="lb">' + x.label + '</span><span class="lv">' + fmtK(x.v) + '</span><span class="lp">' + fmtPct(x.v / total) + '</span></div>'; });
+      h += '</div>';
+    } else h += '<div class="hint">Нет денежных средств для отображения.</div>';
+    return h + '</div>';
+  }
+
+  function renderCharts(r) {
+    var h = '';
+    if (state.mode === 'external') {
+      h += stacked('Экономика организатора', 'Выручка ' + fmtK(r.revenue), [
+        { label: 'Гонорар VERIFICATION', v: r.fee, color: 'var(--c-fee)' },
+        { label: 'Аренда', v: r.orgParts.venue, color: 'var(--c-main)' },
+        { label: 'Реклама', v: r.orgParts.promo, color: 'var(--c-main2)' },
+        { label: 'Техника', v: r.orgParts.tech, color: 'var(--c-main3)' },
+        { label: 'Логистика и прочие расходы', v: r.orgParts.logisticsOther, color: 'var(--c-main4)' },
+        { label: 'Билетная комиссия', v: r.ticketCommission, color: 'var(--c-comm)' },
+        { label: 'Резерв', v: r.reserveOrg, color: 'var(--c-res)' }
+      ], r.orgAvailable, r.orgProfit);
+      h += stacked('Экономика VERIFICATION', 'Гонорар ' + fmtK(r.fee), [
+        { label: 'Оплата команды (струнные, звук)', v: r.team, color: 'var(--c-main)' },
+        { label: 'Личные гонорары Евгения и Ивана', v: r.personal, color: 'var(--c-main3)' },
+        { label: 'Администратор (Катя)', v: r.adminFee, color: 'var(--c-comm)' },
+        { label: 'Букинг-агент', v: r.agentFee, color: 'var(--c-comm2)' },
+        { label: 'Налоговый резерв', v: r.tax, color: 'var(--c-tax)' },
+        { label: 'Прочие расходы', v: r.extras, color: 'var(--c-main4)' },
+        { label: 'Непредвиденные расходы', v: r.reserveProject, color: 'var(--c-res)' }
+      ], r.projectAvailable, r.projectProfit);
+    } else {
+      h += stacked('Распределение билетной выручки', 'Выручка ' + fmtK(r.revenue), [
+        { label: 'Аренда', v: r.orgParts.venue, color: 'var(--c-main)' },
+        { label: 'Реклама', v: r.orgParts.promo, color: 'var(--c-main2)' },
+        { label: 'Техника', v: r.orgParts.tech, color: 'var(--c-main3)' },
+        { label: 'Логистика и прочие расходы', v: r.orgParts.logisticsOther, color: '#3F4452' },
+        { label: 'Билетная комиссия', v: r.ticketCommission, color: 'var(--c-comm)' },
+        { label: 'Оплата команды (струнные, звук)', v: r.team, color: 'var(--c-fee)' },
+        { label: 'Личные гонорары Евгения и Ивана', v: r.personal, color: 'var(--c-main4)' },
+        { label: 'Администратор (Катя)', v: r.adminFee, color: 'var(--c-comm2)' },
+        { label: 'Букинг-агент', v: r.agentFee, color: '#B98A4E' },
+        { label: 'Налоговый резерв', v: r.tax, color: 'var(--c-tax)' },
+        { label: 'Прочие расходы проекта', v: r.extras, color: '#2E323C' },
+        { label: 'Непредвиденные расходы', v: r.reserveSelf, color: 'var(--c-res)' }
+      ], r.projectAvailable, r.projectProfit);
+    }
+    $('charts').innerHTML = h;
+  }
+
+  function kpi(label, value, sub, extraCls, valCls) {
+    return '<div class="kpi' + (extraCls ? ' ' + extraCls : '') + '"><div class="l">' + label + '</div><div class="n ' + (valCls || '') + '">' + value + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
+  }
+  function line(k, v, vc, extra) { return '<div class="kv' + (extra ? ' ' + extra : '') + '"><span class="k">' + k + '</span><span class="v money ' + (vc || '') + '">' + v + '</span></div>'; }
+
+  function renderForecast(r) {
+    var ext = state.mode === 'external', f = r.forecast;
+    var s = kpi('Текущая заполняемость', fmtPct(r.occupancy), tix(state.tickets) + ' из ' + group(state.capacity));
+    s += kpi(ext ? 'Безубыточность организатора' : 'Заполняемость для безубыточности', fmtPct(r.breakEvenOccupancy), r.breakEven === null ? 'не рассчитывается' : tix(r.breakEven), '',
+      r.breakEvenOccupancy !== null && r.breakEvenOccupancy > 1 ? 'neg' : '');
+    if (!ext) s += kpi('Заполняемость для цели', fmtPct(state.capacity > 0 && r.targetTickets !== null ? r.targetTickets / state.capacity : null), tix(r.targetTickets), '',
+      r.targetTickets !== null && r.targetTickets > state.capacity ? 'neg' : '');
+    $('fcSum').innerHTML = s;
+    var vals = [];
+    f.forEach(function (x) { vals.push(x.projectAvailable); if (ext) vals.push(x.orgAvailable); });
+    var lo = Math.min(0, Math.min.apply(null, vals)), hi = Math.max(0, Math.max.apply(null, vals));
+    var span = hi - lo || 1, z = -lo / span * 100;
+    function dv(v) {
+      var w = Math.abs(v) / span * 100, left = v >= 0 ? z : z - w;
+      return '<div class="dv"><i class="f" style="left:' + left.toFixed(3) + '%;width:' + w.toFixed(3) + '%;background:' + (v >= 0 ? 'var(--pos)' : 'var(--neg)') + '"></i><i class="z" style="left:' + z.toFixed(3) + '%"></i></div>';
+    }
+    var h = '';
+    f.forEach(function (x) {
+      h += '<div class="fc" data-occ="' + x.occupancyBp + '"><div class="fc-h"><span><b>' + fmtBp(x.occupancyBp) + '%</b> <span class="m">· ' + tix(x.tickets) + '</span></span><span class="m">Выручка <span class="money" style="color:var(--text)">' + fmtK(x.revenue) + '</span></span></div>';
+      if (ext) h += '<div class="fc-l"><span class="lb">Организатор</span>' + dv(x.orgAvailable) + '<span class="v money ' + cls(x.orgAvailable) + '">' + fmtK(x.orgAvailable) + '</span></div>';
+      h += '<div class="fc-l"><span class="lb">VERIFICATION</span>' + dv(x.projectAvailable) + '<span class="v money ' + cls(x.projectAvailable) + '">' + fmtK(x.projectAvailable) + '</span></div></div>';
+    });
+    if (state.capacity === 0) h = '<div class="hint">Вместимость равна нулю — прогноз заполняемости не рассчитывается.</div>';
+    $('forecast').innerHTML = h + '<div class="hint">Остатки — после резервов на непредвиденные расходы. Единая шкала с нулевой отметкой.</div>';
+  }
+
+  function renderScale(r) {
+    var box = $('scaleBox');
+    if (state.mode !== 'external') { box.innerHTML = ''; return; }
+    var G = state.fee / 100;
+    var vals = [G, r.minFee || 0, r.recFee || 0, Math.max(r.maxFee, 0)];
+    var top = Math.max.apply(null, vals), pv = vals.filter(function (v) { return v > 0; });
+    var bottom = pv.length ? Math.min.apply(null, pv) : 0;
+    var pad = Math.max((top - bottom) * 0.15, top * 0.05, 1000);
+    var lo = Math.max(0, Math.floor((bottom - pad) / 1000) * 1000), hi = Math.ceil((top + pad) / 1000) * 1000;
+    if (hi <= lo) hi = lo + 1000;
+    function pos(v) { return Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)); }
+    var h = '<div class="chart"><h3><span>Зона экономического компромисса</span><span class="money">' + fmtRub(lo) + ' — ' + fmtRub(hi) + '</span></h3><div class="scale">';
+    h += '<div class="track"></div>';
+    if (r.zone) h += '<div class="zone" style="left:' + pos(r.minFee) + '%;width:' + Math.max(0.6, pos(r.maxFee) - pos(r.minFee)) + '%"></div>';
+    if (r.minFee !== null) h += '<i class="mk" style="left:' + pos(r.minFee) + '%"></i><span class="tg up" style="left:' + pos(r.minFee) + '%">MIN</span>';
+    if (r.maxFee > lo) h += '<i class="mk" style="left:' + pos(r.maxFee) + '%"></i><span class="tg up" style="left:' + pos(r.maxFee) + '%">MAX</span>';
+    if (r.recFee !== null) h += '<i class="mk rec" style="left:' + pos(r.recFee) + '%"></i><span class="tg dn rec" style="left:' + pos(r.recFee) + '%">ЦЕЛЬ</span>';
+    h += '<i class="mk cur" style="left:' + pos(G) + '%"></i><span class="tg dn cur" style="left:' + pos(G) + '%">ТЕКУЩИЙ</span>';
+    h += '</div><div class="legend">' +
+      '<div><s style="background:var(--muted)"></s><span class="lb">MIN · минимальный гонорар проекта</span><span class="lv">' + fmtRub(r.minFee) + '</span></div>' +
+      '<div><s style="background:var(--muted)"></s><span class="lb">MAX · максимальный гонорар организатора</span><span class="lv ' + (r.maxFee < 0 ? 'neg' : '') + '">' + fmtRub(r.maxFee) + '</span></div>' +
+      '<div><s style="background:transparent;border:1px dashed var(--accent)"></s><span class="lb">ЦЕЛЬ · рекомендуемый гонорар</span><span class="lv">' + fmtRub(r.recFee) + '</span></div>' +
+      '<div><s style="background:var(--text)"></s><span class="lb">ТЕКУЩИЙ гонорар</span><span class="lv">' + fmtK(r.fee) + '</span></div></div>';
+    if (r.maxFee < 0) h += '<div class="alert" style="margin-top:10px">Организатор не окупает даже собственные расходы — допустимого гонорара нет.</div>';
+    else if (!r.zone) h += '<div class="alert" style="margin-top:10px">При текущих параметрах отсутствует гонорар, обеспечивающий безубыточность обеих сторон.</div>';
+    box.innerHTML = h + '</div>';
+  }
+
+  /* ---------- Отрисовка ---------- */
+  function render() {
+    binds.forEach(function (f) { f(); });
+    var ext = state.mode === 'external';
+    var errs = VE.checkState(state);
+    if (errs.length) { $('alerts').innerHTML = '<div class="alert">' + esc(errs.join('; ')) + '</div>'; return; }
+    var r = VE.compute(state);
+    lastRes = r;
+    var ag = state.agent[state.mode], ad = state.admin[state.mode];
+
+    C.fee.row.classList.toggle('hidden', !ext);
+    $('h02').textContent = ext ? 'Расходы организатора' : 'Расходы концерта';
+    $('s02').textContent = ext ? 'оплачивает организатор' : 'оплачивает VERIFICATION';
+    $('s05').textContent = ext ? 'настройки EXTERNAL' : 'настройки SELF';
+    C.tf.row.classList.toggle('hidden', !state.ticketFee.on);
+    C.agent.body.classList.toggle('hidden', !ag.on);
+    C.admin.body.classList.toggle('hidden', !ad.on);
+    C.resOrg.blk.classList.toggle('hidden', !ext);
+    C.resProject.blk.classList.toggle('hidden', !ext);
+    C.resSelf.blk.classList.toggle('hidden', ext);
+    [['org', C.resOrg], ['project', C.resProject], ['self', C.resSelf]].forEach(function (p) { p[1].slider.row.classList.toggle('hidden', !state.reserve[p[0]].on); });
+
+    var al = '';
+    if (!store.ok) al += '<div class="alert info">Локальное хранилище недоступно: автосохранение и библиотека сценариев отключены. Используйте экспорт JSON.</div>';
+    r.warnings.forEach(function (w) { al += '<div class="alert" data-code="' + w.code + '">' + esc(w.text) + '</div>'; });
+    $('alerts').innerHTML = al;
+
+    C.capacity.hint('Заполняемость: <b>' + fmtPct(r.occupancy) + '</b>');
+    C.tickets.hint('Свободно мест: <b>' + group(state.capacity - state.tickets) + '</b>');
+    C.strings.hint(state.lineup === 'full' ? 'Струнный квинтет · значение хранится отдельно для каждого состава' : 'Струнный ансамбль · значение хранится отдельно для каждого состава');
+    C.agent.toggle.sub(ag.on ? 'База: ' + BASE_NAMES[ag.base] + ' ' + fmtK(r.agentBase) + ' → ' + fmtK(r.agentFee) : 'Отключён · 0 ₽');
+    C.admin.toggle.sub(ad.on ? 'База: ' + BASE_NAMES[ad.base] + ' ' + fmtK(r.adminBase) + ' → Катя ' + fmtK(r.adminFee) : 'Отключён · 0 ₽');
+    C.tax.hint('База: ' + (ext ? 'гонорар VERIFICATION' : 'полная билетная выручка') + ' <b>' + fmtK(r.taxBase) + '</b> → резерв <b>' + fmtK(r.tax) + '</b> · налог включён в сумму, не сверху');
+    C.tfToggle.sub(state.ticketFee.on ? 'Удерживается из цены билета · ' + fmtK(r.ticketCommission) : 'Отключена · ставка 0%');
+    if (ext) {
+      C.resOrg.toggle.sub('от расходов организатора ' + fmtK(r.orgCosts) + (state.reserve.org.on ? ' → ' + fmtK(r.reserveOrg) : ''));
+      C.resProject.toggle.sub('от фиксированных расходов проекта ' + fmtK(r.fixedProject) + (state.reserve.project.on ? ' → ' + fmtK(r.reserveProject) : ''));
+    } else C.resSelf.toggle.sub('от расходов концерта и проекта ' + fmtK(r.orgCosts + r.fixedProject) + (state.reserve.self.on ? ' → ' + fmtK(r.reserveSelf) : ''));
+    var resTotal = ext ? r.reserveOrg + r.reserveProject : r.reserveSelf;
+    $('s06').textContent = resTotal ? fmtK(resTotal) : 'отключён';
+    $('s06b').textContent = '';
+
+    $('orgTotal').textContent = fmtK(r.orgCosts);
+    $('o_rev').textContent = fmtK(r.revenue);
+    $('o_tfee').textContent = fmtK(r.ticketCommission ? -r.ticketCommission : 0);
+    $('o_rnet').textContent = fmtK(r.revenueNet);
+    $('extraSum').textContent = fmtK(r.extras);
+    $('o_fixed').textContent = fmtK(r.fixedProject);
+
+    renderCharts(r);
+
+    // 08
+    var k = '', resOnP = r.reserve > 0, resOnO = ext && r.reserveOrg > 0;
+    if (ext) {
+      k += kpi('Билетная выручка', fmtK(r.revenue), group(state.tickets) + ' × ' + fmtK(state.ticketPrice));
+      k += kpi('После билетной комиссии', fmtK(r.revenueNet), 'комиссия ' + fmtK(r.ticketCommission));
+      k += kpi('Прибыль организатора', fmtK(r.orgProfit), (resOnO ? 'после резерва ' + fmtK(r.orgAvailable) + ' · ' : '') + 'рентабельность ' + fmtPct(r.orgMargin), '', cls(r.orgProfit));
+      k += kpi('Прибыль VERIFICATION', fmtK(r.projectProfit), (resOnP ? 'после резерва ' + fmtK(r.projectAvailable) + ' · ' : '') + 'рентабельность ' + fmtPct(r.projectMargin), 'hl', cls(r.projectProfit));
+      k += kpi('Минимальный гонорар', fmtRub(r.minFee), 'проект без отрицательного остатка');
+      k += kpi('Рекомендуемый гонорар', fmtRub(r.recFee), 'остаток ' + fmtK(r.targetProfit));
+      k += kpi('Безубыточность организатора', tix(r.orgBreakEven), 'при вместимости ' + group(state.capacity), '', r.orgBreakEven !== null && r.orgBreakEven > state.capacity ? 'neg' : '');
+    } else {
+      k += kpi('Билетная выручка', fmtK(r.revenue), group(state.tickets) + ' × ' + fmtK(state.ticketPrice));
+      k += kpi('Общие расходы', fmtK(r.totalExpenses), 'все статьи, включая проценты');
+      k += kpi('Прибыль VERIFICATION', fmtK(r.projectProfit), (resOnP ? 'после резерва ' + fmtK(r.projectAvailable) + ' · ' : '') + 'рентабельность ' + fmtPct(r.projectMargin), 'hl', cls(r.projectProfit));
+      k += kpi('Точка безубыточности', tix(r.breakEven), 'при вместимости ' + group(state.capacity), '', r.breakEven !== null && r.breakEven > state.capacity ? 'neg' : '');
+      k += kpi('Билетов для цели', tix(r.targetTickets), 'остаток ' + fmtK(r.targetProfit), '', r.targetTickets !== null && r.targetTickets > state.capacity ? 'neg' : '');
+      k += kpi('Рекомендуемая цена билета', fmtRub(r.targetPrice), state.tickets > 0 ? 'при ' + tix(state.tickets) : 'нет продаж — не рассчитывается');
+    }
+    $('kpis').innerHTML = k;
+
+    var p = '';
+    if (ext) {
+      p += '<div class="kv-title">Организатор</div>' + line('Прибыль до резерва', fmtK(r.orgProfit), cls(r.orgProfit)) + line('Резерв на непредвиденные расходы', fmtK(r.reserveOrg)) +
+        line('Доступный остаток организатора', fmtK(r.orgAvailable), cls(r.orgAvailable), 'total');
+    }
+    p += '<div class="kv-title">VERIFICATION</div>' +
+      line('Личный гонорар Евгения', fmtK(r.evgeny)) + line('Личный гонорар Ивана', fmtK(r.ivan)) +
+      line('Вознаграждение Кати (' + (ad.on ? fmtBp(ad.bp) + '% · ' + BASE_NAMES[ad.base] : 'отключено') + ')', fmtK(r.adminFee)) +
+      line('Вознаграждение букинг-агента (' + (ag.on ? fmtBp(ag.bp) + '% · ' + BASE_NAMES[ag.base] : 'отключено') + ')', fmtK(r.agentFee)) +
+      line('Налоговый резерв (' + fmtBp(state.taxBp) + '%)', fmtK(r.tax)) +
+      line('Расчётная прибыль до резерва', fmtK(r.projectProfit), cls(r.projectProfit)) +
+      line('Резерв на непредвиденные расходы', fmtK(r.reserve)) +
+      line('Остаток в бюджете проекта (доступный)', fmtK(r.projectAvailable), cls(r.projectAvailable), 'total');
+    $('payouts').innerHTML = p;
+
+    renderForecast(r);
+
+    // 10
+    var g = '', gapTxt = (r.profitGap >= 0 ? 'выше цели на ' : 'ниже цели на ') + fmtK(Math.abs(r.profitGap));
+    if (ext) {
+      g += kpi('Минимальный гонорар', fmtRub(r.minFee), 'остаток проекта ≥ 0');
+      g += kpi('Рекомендуемый гонорар', fmtRub(r.recFee), 'остаток ' + fmtK(r.targetProfit), 'hl');
+      g += kpi('Максимум для организатора', fmtRub(r.maxFee), 'остаток организатора ≥ 0', '', r.maxFee < 0 ? 'neg' : '');
+      g += kpi('Разница с целью', fmtK(r.profitGap), 'доступный остаток ' + gapTxt, '', cls(r.profitGap));
+    } else {
+      g += kpi('Безубыточность', tix(r.breakEven), 'минимум билетов');
+      g += kpi('Билетов для цели', tix(r.targetTickets), 'остаток ' + fmtK(r.targetProfit), 'hl');
+      g += kpi('Рекомендуемая цена билета', fmtRub(r.targetPrice), 'при текущих продажах');
+      g += kpi('Разница с целью', fmtK(r.profitGap), 'доступный остаток ' + gapTxt, '', cls(r.profitGap));
+    }
+    $('recs').innerHTML = g;
+    var note = '';
+    if (ext && !r.rateBlocked && r.zone) {
+      note = '<div class="hint" style="margin-top:10px">Допустимый диапазон: <b>' + fmtRub(r.minFee) + ' — ' + fmtRub(r.maxFee) + '</b>. ';
+      note += r.targetInZone ? '<span class="pos">Желаемая прибыль ' + fmtK(r.targetProfit) + ' достижима внутри диапазона.</span>'
+        : '<span class="neg">Желаемая прибыль ' + fmtK(r.targetProfit) + ' недостижима без убытка организатора</span> (максимум при гонораре ' + fmtRub(r.maxFee) + ': ' + fmtK(r.availableAtMaxFee) + ').';
+      note += '</div>';
+    }
+    $('recNote').innerHTML = note;
+    renderScale(r);
+
+    $('scnName').innerHTML = current.name ? 'Сценарий: <b>' + esc(current.name) + '</b>' : 'Несохранённый сценарий';
+    $('printHead').innerHTML = '<p><b>' + esc(current.name || 'Несохранённый сценарий') + '</b> · ' + (ext ? 'EXTERNAL / Внешний организатор' : 'SELF / Свой концерт') + ' · ' + new Date().toLocaleString('ru-RU') + '</p>';
+  }
+
+  /* ---------- Хранилище ---------- */
+  var KEY_AUTO = 've21.autosave', KEY_LIB = 've21.scenarios', OLD_AUTO = 've2.autosave', OLD_LIB = 've2.scenarios';
+  function probeStorage() { try { var k = '__ve21_probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; } catch (e) { return false; } }
+  function readLib() {
+    if (!store.ok) return [];
+    try { var v = JSON.parse(localStorage.getItem(KEY_LIB) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function writeLib(lib) {
+    if (!store.ok) { toast('Хранилище недоступно'); return false; }
+    try { localStorage.setItem(KEY_LIB, JSON.stringify(lib)); return true; } catch (e) { toast('Не удалось сохранить: ' + e.message); return false; }
+  }
+  /* однократный перенос данных версии 2.0 из localStorage */
+  function migrateStorage() {
+    if (!store.ok) return;
+    try {
+      if (localStorage.getItem(KEY_LIB) === null && localStorage.getItem(OLD_LIB) !== null) {
+        var old = JSON.parse(localStorage.getItem(OLD_LIB) || '[]'), lib = [], skipped = 0;
+        (Array.isArray(old) ? old : []).forEach(function (sc) {
+          var res = sc && VE.parseScenarioObject(sc);
+          if (res && res.ok) { var it = VE.makeScenario(sc.name || 'Сценарий 2.0', res.state, sc.createdAt, new Date().toISOString()); it.id = sc.id || uid(); lib.push(it); }
+          else skipped++;
+        });
+        localStorage.setItem(KEY_LIB, JSON.stringify(lib));
+        if (lib.length || skipped) setTimeout(function () { toast('Перенесено сценариев из версии 2.0: ' + lib.length + (skipped ? ', пропущено некорректных: ' + skipped : ''), 6000); }, 300);
+      }
+      if (localStorage.getItem(KEY_AUTO) === null && localStorage.getItem(OLD_AUTO) !== null) {
+        var a = JSON.parse(localStorage.getItem(OLD_AUTO));
+        var r = a && a.scenario && VE.parseScenarioObject(a.scenario);
+        if (r && r.ok) localStorage.setItem(KEY_AUTO, JSON.stringify({ current: a.current || null, scenario: VE.makeScenario((a.current && a.current.name) || 'Автосохранение', r.state) }));
+      }
+    } catch (e) { /* старые данные повреждены — работаем с нуля */ }
+  }
+  var saveTimer = null;
+  function autosave() {
+    if (!store.ok) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try { localStorage.setItem(KEY_AUTO, JSON.stringify({ current: current, scenario: VE.makeScenario(current.name || 'Автосохранение', state) })); }
+      catch (e) { $('storeState').textContent = 'автосохранение не удалось'; }
+    }, 250);
+  }
+  function restore() {
+    if (!store.ok) return;
+    try {
+      var raw = localStorage.getItem(KEY_AUTO);
+      if (!raw) return;
+      var a = JSON.parse(raw), res = VE.parseScenarioObject(a.scenario);
+      if (res.ok) { state = res.state; if (a.current) current = { id: a.current.id || null, name: a.current.name || null }; }
+      else toast('Автосохранение не загружено (' + res.errors[0] + ') — значения по умолчанию', 6000);
+    } catch (e) { toast('Автосохранение повреждено — загружены значения по умолчанию'); }
+  }
+  function uid() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function refreshList(selectId) {
+    var lib = readLib(), sel = $('scnList');
+    var h = '<option value="">' + (lib.length ? '— выберите сценарий (' + lib.length + ') —' : '— нет сохранённых сценариев —') + '</option>';
+    lib.slice().sort(function (a, b) { return (b.updatedAt || '').localeCompare(a.updatedAt || ''); }).forEach(function (s) {
+      h += '<option value="' + esc(s.id) + '">' + esc(s.name) + ' · ' + (s.mode === 'self' ? 'SELF' : 'EXTERNAL') + '</option>';
+    });
+    sel.innerHTML = h;
+    sel.value = selectId || current.id || '';
+    showMeta();
+  }
+  function showMeta() {
+    var id = $('scnList').value, s = readLib().filter(function (x) { return x.id === id; })[0];
+    $('scnMeta').textContent = s ? 'Создан: ' + new Date(s.createdAt).toLocaleString('ru-RU') + ' · Изменён: ' + new Date(s.updatedAt).toLocaleString('ru-RU') + ' · схема v' + s.schemaVersion : '';
+  }
+  function selected() { var id = $('scnList').value; return readLib().filter(function (x) { return x.id === id; })[0] || null; }
+  function askName(def) {
+    var n = window.prompt('Название сценария (например: «Москва / Полный состав»)', def || '');
+    if (n === null) return null;
+    n = n.trim().slice(0, 120);
+    if (!n) { toast('Название не может быть пустым'); return null; }
+    return n;
+  }
+  function download(name, text) {
+    var blob = new Blob([text], { type: 'application/json' });
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  }
+  function safeFile(n) { return (n || 'scenario').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '_').slice(0, 80); }
+
+  function reportText() {
+    var r = lastRes, ext = state.mode === 'external', L = [], ag = state.agent[state.mode], ad = state.admin[state.mode];
+    var ln = function (k, v) { L.push(k + ': ' + String(v).replace(/ /g, ' ')); };
+    L.push('VERIFICATION / LIVE ECONOMICS 2.1');
+    L.push('Сценарий: ' + (current.name || 'несохранённый') + ' · ' + (ext ? 'EXTERNAL / Внешний организатор' : 'SELF / Свой концерт') + ' · ' + new Date().toLocaleString('ru-RU'));
+    L.push('', '— Параметры');
+    ln('Вместимость', state.capacity); ln('Продано билетов', state.tickets + ' (' + fmtPct(r.occupancy) + ')'); ln('Средняя цена билета', fmtK(state.ticketPrice));
+    if (ext) ln('Гонорар VERIFICATION', fmtK(r.fee));
+    ln(ext ? 'Расходы организатора' : 'Расходы концерта', fmtK(r.orgCosts));
+    ln('Билетная комиссия', state.ticketFee.on ? fmtBp(state.ticketFee.bp) + '%' : 'отключена');
+    ln('Состав', (state.lineup === 'full' ? 'FULL' : 'COMPACT') + ' (струнные ' + fmtK(r.strings) + ')');
+    ln('Звукорежиссёр', fmtK(r.engineer)); ln('Дополнительные расходы проекта', fmtK(r.extras));
+    ln('Букинг-агент', ag.on ? fmtBp(ag.bp) + '% от: ' + BASE_NAMES[ag.base] : 'отключён');
+    ln('Администратор', ad.on ? fmtBp(ad.bp) + '% от: ' + BASE_NAMES[ad.base] : 'отключён');
+    ln('Налоговый резерв', fmtBp(state.taxBp) + '%');
+    if (ext) { ln('Резерв организатора', state.reserve.org.on ? fmtBp(state.reserve.org.bp) + '%' : 'отключён'); ln('Резерв VERIFICATION', state.reserve.project.on ? fmtBp(state.reserve.project.bp) + '%' : 'отключён'); }
+    else ln('Резерв мероприятия', state.reserve.self.on ? fmtBp(state.reserve.self.bp) + '%' : 'отключён');
+    ln('Желаемая прибыль', fmtK(r.targetProfit));
+    L.push('', '— Результат');
+    ln('Билетная выручка', fmtK(r.revenue)); ln('Билетная комиссия', fmtK(r.ticketCommission)); ln('Выручка после комиссии', fmtK(r.revenueNet));
+    if (ext) {
+      ln('Прибыль организатора до резерва', fmtK(r.orgProfit)); ln('Резерв организатора', fmtK(r.reserveOrg)); ln('Доступный остаток организатора', fmtK(r.orgAvailable));
+      ln('Безубыточность организатора', tix(r.orgBreakEven));
+      ln('Фиксированные расходы проекта', fmtK(r.fixedProject)); ln('Общие расходы проекта', fmtK(r.projectExpenses));
+      ln('Минимальный гонорар', fmtRub(r.minFee)); ln('Рекомендуемый гонорар', fmtRub(r.recFee)); ln('Максимальный гонорар организатора', fmtRub(r.maxFee));
+      ln('Допустимый диапазон', r.zone ? fmtRub(r.minFee) + ' — ' + fmtRub(r.maxFee) : 'отсутствует');
+      ln('Желаемая прибыль в диапазоне', r.targetInZone ? 'достижима' : 'недостижима');
+    } else {
+      ln('Общие расходы', fmtK(r.totalExpenses));
+      ln('Точка безубыточности', tix(r.breakEven)); ln('Билетов для цели', tix(r.targetTickets)); ln('Рекомендуемая цена билета', fmtRub(r.targetPrice));
+    }
+    L.push('', '— Выплаты VERIFICATION');
+    ln('Евгений', fmtK(r.evgeny)); ln('Иван', fmtK(r.ivan)); ln('Катя (администратор)', fmtK(r.adminFee));
+    ln('Букинг-агент', fmtK(r.agentFee)); ln('Налоговый резерв', fmtK(r.tax));
+    ln('Прибыль до резерва', fmtK(r.projectProfit)); ln('Резерв на непредвиденные расходы', fmtK(r.reserve)); ln('Доступный остаток проекта', fmtK(r.projectAvailable));
+    L.push('', '— Прогноз заполняемости');
+    r.forecast.forEach(function (f) {
+      L.push(fmtBp(f.occupancyBp) + '% · ' + f.tickets + ' бил. · выручка ' + fmtK(f.revenue).replace(/ /g, ' ') + (ext ? ' · организатор ' + fmtK(f.orgAvailable).replace(/ /g, ' ') : '') + ' · VERIFICATION ' + fmtK(f.projectAvailable).replace(/ /g, ' '));
+    });
+    r.warnings.forEach(function (w) { L.push('! ' + w.text); });
+    return L.join('\n');
+  }
+
+  function copyText(t) {
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove(); return ok;
+    }
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return fallback(); });
+    return Promise.resolve(fallback());
+  }
+
+  function applyImported(list, notes) {
+    var lib = readLib(), now = new Date().toISOString();
+    list.forEach(function (sc) { sc.item = VE.makeScenario(sc.name, sc.state, sc.createdAt || now, now); sc.item.id = uid(); lib.push(sc.item); });
+    if (store.ok) writeLib(lib);
+    state = list[0].state;
+    current = { id: store.ok ? list[0].item.id : null, name: list[0].name };
+    emit(); refreshList();
+    toast('Импортировано сценариев: ' + list.length + (notes.length ? '. ' + notes.join(' ') : ''), 7000);
+  }
+
+  function actions() {
+    $('scnList').addEventListener('change', showMeta);
+    $('fileIn').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var res = VE.parseImport(String(rd.result));
+        if (!res.ok) window.alert('Импорт отклонён, текущие параметры не изменены.\n\n' + res.errors.slice(0, 12).join('\n'));
+        else applyImported(res.scenarios, res.notes);
+        $('fileIn').value = '';
+      };
+      rd.onerror = function () { toast('Не удалось прочитать файл'); };
+      rd.readAsText(f);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-act]'), function (b) { b.addEventListener('click', function () { act(b.getAttribute('data-act')); }); });
+  }
+
+  function act(a) {
+    var lib = readLib(), now = new Date().toISOString(), sel, name, item;
+    if (['save', 'saveAs', 'load', 'dup', 'rename', 'del'].indexOf(a) >= 0 && !store.ok) { toast('Библиотека сценариев недоступна: localStorage отключён. Используйте экспорт/импорт JSON.'); return; }
+    switch (a) {
+      case 'save':
+        var ex = current.id && lib.filter(function (x) { return x.id === current.id; })[0];
+        if (ex) {
+          item = VE.makeScenario(ex.name, state, ex.createdAt, now); item.id = ex.id;
+          lib = lib.map(function (x) { return x.id === ex.id ? item : x; });
+          if (writeLib(lib)) { toast('Сценарий «' + ex.name + '» сохранён'); refreshList(ex.id); }
+          return;
+        }
+        /* falls through */
+      case 'saveAs':
+        name = askName(current.name || ''); if (!name) return;
+        item = VE.makeScenario(name, state, now, now); item.id = uid(); lib.push(item);
+        if (writeLib(lib)) { current = { id: item.id, name: name }; toast('Сохранено: «' + name + '»'); refreshList(item.id); render(); autosave(); }
+        return;
+      case 'load':
+        sel = selected(); if (!sel) { toast('Выберите сценарий в списке'); return; }
+        var res = VE.parseScenarioObject(sel);
+        if (!res.ok) { window.alert('Сценарий повреждён и не загружен:\n' + res.errors.join('\n')); return; }
+        state = res.state; current = { id: sel.id, name: sel.name }; emit(); refreshList(sel.id); toast('Загружен «' + sel.name + '»');
+        return;
+      case 'dup':
+        sel = selected();
+        var src = sel ? VE.parseScenarioObject(sel) : { ok: true, state: state };
+        if (!src.ok) { toast('Сценарий повреждён'); return; }
+        name = askName((sel ? sel.name : (current.name || 'Сценарий')) + ' (копия)'); if (!name) return;
+        item = VE.makeScenario(name, src.state, now, now); item.id = uid(); lib.push(item);
+        if (writeLib(lib)) { toast('Создана копия «' + name + '»'); refreshList(item.id); }
+        return;
+      case 'rename':
+        sel = selected() || lib.filter(function (x) { return x.id === current.id; })[0];
+        if (!sel) { toast('Выберите сценарий в списке'); return; }
+        name = askName(sel.name); if (!name) return;
+        lib = lib.map(function (x) { if (x.id === sel.id) { x.name = name; x.updatedAt = now; } return x; });
+        if (writeLib(lib)) { if (current.id === sel.id) current.name = name; refreshList(sel.id); render(); autosave(); toast('Переименовано'); }
+        return;
+      case 'del':
+        sel = selected(); if (!sel) { toast('Выберите сценарий в списке'); return; }
+        if (!window.confirm('Удалить сценарий «' + sel.name + '»? Действие нельзя отменить.')) return;
+        lib = lib.filter(function (x) { return x.id !== sel.id; });
+        if (writeLib(lib)) { if (current.id === sel.id) current = { id: null, name: null }; refreshList(''); render(); autosave(); toast('Удалено'); }
+        return;
+      case 'export':
+        var sc = VE.makeScenario(current.name || 'Сценарий', state);
+        var ex2 = current.id && lib.filter(function (x) { return x.id === current.id; })[0];
+        if (ex2) sc.createdAt = ex2.createdAt;
+        download('VERIFICATION_' + safeFile(sc.name) + '.json', JSON.stringify(sc, null, 2));
+        return;
+      case 'import': $('fileIn').click(); return;
+      case 'copy': copyText(reportText()).then(function (ok) { toast(ok ? 'Расчёт скопирован в буфер обмена' : 'Не удалось скопировать'); }); return;
+      case 'print': render(); window.print(); return;
+      case 'reset':
+        if (!window.confirm('Сбросить все параметры к значениям по умолчанию? Сохранённые сценарии не затрагиваются.')) return;
+        state = VE.defaults(); current = { id: null, name: null }; emit(); refreshList(''); toast('Параметры сброшены');
+        return;
+    }
+  }
+
+  var toastTimer;
+  function toast(t, ms) {
+    var e = $('toast'); e.textContent = t; e.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { e.classList.remove('show'); }, ms || 3200);
+  }
+
+  /* ---------- Старт ---------- */
+  store.ok = probeStorage();
+  $('storeState').textContent = store.ok ? 'автосохранение включено' : 'автосохранение недоступно';
+  migrateStorage();
+  restore();
+  build();
+  actions();
+  refreshList();
+  render();
+  window.VE_APP = { getState: function () { return VE.clone(state); }, getResult: function () { return lastRes; }, reportText: function () { return reportText(); } };
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>
