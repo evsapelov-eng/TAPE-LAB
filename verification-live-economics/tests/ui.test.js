@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * UI-тесты 2.3 в Chromium (эмуляция, не реальные устройства).
+ * UI-тесты 2.4 в Chromium (эмуляция, не реальные устройства).
  * Запуск: node tests/ui.test.js [--shots]   (скриншоты — в tests/screenshots/)
  */
 'use strict';
@@ -27,7 +27,7 @@ function serve() {
 
 (async () => {
   const srv = await serve();
-  const URL = 'http://localhost:' + srv.address().port + '/VERIFICATION_Live_Economics_v2_3.html';
+  const URL = 'http://localhost:' + srv.address().port + '/VERIFICATION_Live_Economics_v2_4.html';
   const browser = await chromium.launch();
   const text = (page, sel) => page.$eval(sel, (e) => e.textContent.replace(/ /g, ' ').replace(/\s+/g, ' '));
   const st = (page) => page.evaluate(() => VE_APP.getState());
@@ -65,6 +65,21 @@ function serve() {
 
   ok('Внешнего организатора и гонорара больше нет', !(await page.$('#f_fee')) && !(await page.$('[data-mode]')));
   ok('Нет полей Евгения, Ивана и выбора состава', !(await page.$('#f_evgeny')) && !(await page.$('#f_ivan')) && !(await page.$('#f_strings')));
+  // маркетолог: по умолчанию включён, 5 % от чистой выручки
+  ok('Маркетолог включён: 20 710 ₽ от чистой выручки', await page.isVisible('#row_marketer') && (await text(page, '#blk_marketer')).includes('20 710 ₽'));
+  ok('Старт с маркетологом: остаток 170 530 ₽', (await text(page, '#kpis')).includes('170 530 ₽'));
+  ok('Маркетолог отдельной строкой и сегментом', (await text(page, '#payouts')).includes('Маркетолог (5%)20 710 ₽') && (await text(page, '#charts')).includes('Маркетолог'));
+  await page.click('#blk_marketer .seg button[data-v=gross]');
+  ok('База «вся выручка»: 21 800 ₽', (await text(page, '#blk_marketer')).includes('21 800 ₽'));
+  await page.fill('#f_marketer', '7,5'); await page.click('h2');
+  ok('Ручной ввод 7,5 %: 32 700 ₽', (await text(page, '#blk_marketer')).includes('32 700 ₽'));
+  await page.fill('#f_marketer', '5'); await page.click('h2');
+  await page.click('#blk_marketer .seg button[data-v=net]');
+  await page.click('#blk_marketer .sw');
+  ok('Маркетолог выкл.: ставка скрыта, строки нет, остаток 191 240 ₽', !(await page.isVisible('#row_marketer')) && !(await text(page, '#payouts')).includes('Маркетолог') && (await text(page, '#kpis')).includes('191 240 ₽'));
+  await page.click('#blk_marketer .sw');
+  ok('Повторное включение: ставка 5 восстановлена', (await page.inputValue('#f_marketer')) === '5' && (await text(page, '#kpis')).includes('170 530 ₽'));
+  await page.click('#blk_marketer .sw');   // дальше — проверки модели 2.3 без маркетолога
   ok('Старт: остаток 191 240 ₽', (await text(page, '#kpis')).includes('191 240 ₽'));
   ok('Старт: безубыточность 105, цель 194', (await text(page, '#recs')).includes('105 билетов') && (await text(page, '#recs')).includes('194 билета'));
   ok('Агент по умолчанию выключен', !(await page.isVisible('#row_agent')));
@@ -152,7 +167,7 @@ function serve() {
   ok('Загрузка: звукорежиссёр 15 000', (await page.inputValue('#f_engineer')) === '15 000');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=export]')]);
   const exported = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
-  ok('Экспорт: схема v5, 2.3, тип сделки', exported.schemaVersion === 5 && exported.appVersion === '2.3' && exported.deal === 'rent');
+  ok('Экспорт: схема v6, 2.4, маркетолог', exported.schemaVersion === 6 && exported.appVersion === '2.4' && exported.inputs.marketer && exported.inputs.marketer.enabled === false);
 
   let alertMsg = '';
   page.removeAllListeners('dialog');
@@ -176,7 +191,7 @@ function serve() {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.click('[data-act=copy]');
   const clip = await page.evaluate(() => navigator.clipboard.readText());
-  ok('Копирование расчёта', clip.includes('LIVE ECONOMICS 2.3') && clip.includes('Остаток VERIFICATION') && clip.includes('Сравнение'));
+  ok('Копирование расчёта', clip.includes('LIVE ECONOMICS 2.4') && clip.includes('Остаток VERIFICATION') && clip.includes('Маркетолог') && clip.includes('Сравнение'));
   await page.emulateMedia({ media: 'print' });
   ok('Печать: блок сценариев скрыт', !(await page.isVisible('#pAct')));
   if (SHOTS) await page.pdf({ path: path.join(__dirname, 'screenshots', 'print.pdf'), format: 'A4', printBackground: true });
@@ -189,7 +204,7 @@ function serve() {
   const p2 = await ctx2.newPage(); const e2 = [];
   p2.on('pageerror', (e) => e2.push(e.message));
   await p2.goto(URL);
-  ok('Работает без localStorage', (await text(p2, '#kpis')).includes('191 240 ₽'));
+  ok('Работает без localStorage', (await text(p2, '#kpis')).includes('170 530 ₽'));
   ok('Предупреждение показано', (await text(p2, '#alerts')).includes('Локальное хранилище недоступно'));
   ok('Нет JS-ошибок', e2.length === 0, e2.join('; '));
   await ctx2.close();
@@ -220,7 +235,7 @@ function serve() {
     const wk = await webkit.launch();
     const p3 = await wk.newPage({ viewport: { width: 390, height: 844 } });
     await p3.goto(URL);
-    ok('WebKit: расчёт отображается', (await text(p3, '#kpis')).includes('191 240 ₽'));
+    ok('WebKit: расчёт отображается', (await text(p3, '#kpis')).includes('170 530 ₽'));
     await wk.close();
   } catch (e) { console.log('  – WebKit недоступен в окружении: ' + e.message.split('\n')[0]); }
 

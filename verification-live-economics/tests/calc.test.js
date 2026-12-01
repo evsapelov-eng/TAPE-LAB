@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /*
- * Автотесты расчётного модуля VERIFICATION / LIVE ECONOMICS 2.3 (свой концерт: аренда / процент; доход = остаток).
+ * Автотесты расчётного модуля VERIFICATION / LIVE ECONOMICS 2.4 (свой концерт: аренда / процент; доход = остаток; маркетолог).
+ * Группы до «Маркетолог» проверяют модель 2.3 с выключенным маркетологом (результаты не должны измениться).
  * Ядро извлекается из HTML (блок CALC-CORE). Для миграции используются настоящие ядра 2.0, 2.1 и 2.2 из backup/.
  * Запуск: node tests/calc.test.js
  */
@@ -19,7 +20,8 @@ function loadCore(file) {
   return sb.module.exports;
 }
 const ROOT = path.join(__dirname, '..');
-const VE = loadCore(path.join(ROOT, 'VERIFICATION_Live_Economics_v2_3.html'));
+const VE = loadCore(path.join(ROOT, 'VERIFICATION_Live_Economics_v2_4.html'));
+const V23 = loadCore(path.join(ROOT, 'backup', 'VERIFICATION_Live_Economics_v2.3.html'));
 const V22 = loadCore(path.join(ROOT, 'backup', 'VERIFICATION_Live_Economics_v2.2.html'));
 const V20 = loadCore(path.join(ROOT, 'backup', 'VERIFICATION_Live_Economics_v2.0.html'));
 const V21 = loadCore(path.join(ROOT, 'backup', 'VERIFICATION_Live_Economics_v2.1.html'));
@@ -36,7 +38,7 @@ function group(t, fn) { out.push('\n## ' + t); fn(); }
 
 /* Стандарт: 300 мест, 218 билетов × 2 000 ₽, аренда 50 000, свет/звук 20 000, реклама 30 000,
    ансамбль 60 000, звукорежиссёр 15 000 (личных гонораров нет), комиссия 5 %, админ 5 %, налог 6 %, цель — остаток 150 000. */
-function base(deal) { const s = plain(VE.defaults()); s.deal = deal || 'rent'; return s; }
+function base(deal) { const s = plain(VE.defaults()); s.deal = deal || 'rent'; s.marketer.on = false; return s; }
 const calc = (s) => VE.compute(s);
 
 group('Аренда: стандартный сценарий', () => {
@@ -130,6 +132,7 @@ group('Прочие проверки из ТЗ', () => {
   eq('Нулевые продажи: цена для цели не считается', r.targetPrice, null);
   s = base('share'); s.tickets = 0; eq('Процент, нулевые продажи: убыток без аренды', rub(calc(s).profit), -125000);
   s = base(); s.ticketFee.on = false; eq('Комиссия выкл.: остаток', rub(calc(s).profit), 213040);
+  ok('Маркетолог в модели 2.4 по умолчанию включён: 5 % от чистой выручки', VE.defaults().marketer.on === true && VE.defaults().marketer.bp === 500 && VE.defaults().marketer.base === 'net');
   ok('Личных гонораров в модели нет', !('evgeny' in base()) && !('ivan' in base()) && !('lineup' in base()));
 });
 
@@ -140,23 +143,25 @@ function bruteMin(s, need, limit) {
 
 group('Все комбинации: сделка × агент × админ × базы × резерв', () => {
   let combos = 0; const bad = [];
-  VE.DEALS.forEach((deal) => [true, false].forEach((agOn) => [true, false].forEach((adOn) => VE.BASES.forEach((ab) => VE.BASES.forEach((db) => [false, true].forEach((resOn) => {
+  VE.DEALS.forEach((deal) => [true, false].forEach((agOn) => [true, false].forEach((adOn) => VE.BASES.forEach((ab) => VE.BASES.forEach((db) => [false, true].forEach((resOn) => [null, 'gross', 'net'].forEach((mb) => {
     const s = base(deal);
     s.agent = { on: agOn, bp: 2000, base: ab }; s.admin = { on: adOn, bp: 550, base: db }; s.reserve.on = resOn;
+    s.marketer = { on: !!mb, bp: 750, base: mb || 'net' };
     s.tickets = 217; s.ticketPrice = K(1999.5); s.ticketFee.bp = 450; s.venueShareBp = 1750;
     const r = calc(s); combos++;
-    const tag = deal + ' агент ' + (agOn ? ab : 'off') + ' / админ ' + (adOn ? db : 'off') + (resOn ? ' / резерв' : '');
+    const tag = deal + ' агент ' + (agOn ? ab : 'off') + ' / админ ' + (adOn ? db : 'off') + ' / маркетолог ' + (mb || 'off') + (resOn ? ' / резерв' : '');
     const baseOf = (k) => (k === 'gross' ? r.revenue : r.revenueNet);
     if (r.agentFee !== (agOn ? VE.pct(baseOf(ab), 2000) : 0)) bad.push(tag + ': агент');
     if (r.adminFee !== (adOn ? VE.pct(baseOf(db), 550) : 0)) bad.push(tag + ': админ');
+    if (r.marketerFee !== (mb ? VE.pct(baseOf(mb), 750) : 0)) bad.push(tag + ': маркетолог');
     if (r.revenueNet !== r.revenue - r.ticketCommission - r.venueShare) bad.push(tag + ': чистая выручка');
-    if (r.profit !== r.revenue - r.eventCosts - r.teamCosts - r.ticketCommission - r.venueShare - r.agentFee - r.adminFee - r.tax) bad.push(tag + ': прибыль');
+    if (r.profit !== r.revenue - r.eventCosts - r.teamCosts - r.ticketCommission - r.venueShare - r.agentFee - r.adminFee - r.marketerFee - r.tax) bad.push(tag + ': прибыль');
     if (Math.abs(r.controlDiff) > 2) bad.push(tag + ': контроль ' + r.controlDiff);
     if (r.breakEven !== bruteMin(s, 0, 5000)) bad.push(tag + ': безубыточность');
     if (r.targetTickets !== bruteMin(s, s.targetProfit, 5000)) bad.push(tag + ': билеты для цели');
     const pOk = (x) => VE.core(Object.assign({}, s, { ticketPrice: x * 100 })).available >= s.targetProfit;
     if (!(pOk(r.targetPrice) && !pOk(r.targetPrice - 1))) bad.push(tag + ': цена для цели');
-  }))))));
+  })))))));
   ok('Проверено комбинаций: ' + combos + ', расхождений нет', bad.length === 0, bad.slice(0, 8).join('; '));
 });
 
@@ -174,6 +179,7 @@ group('Случайные сценарии: минимальность целе�
     s.ticketFee = { on: !!rnd(2), bp: rnd(41) * 50 };
     s.agent = { on: !!rnd(2), bp: rnd(61) * 50, base: VE.BASES[rnd(2)] };
     s.admin = { on: !!rnd(2), bp: rnd(31) * 50 + rnd(2) * 7, base: VE.BASES[rnd(2)] };
+    s.marketer = { on: !!rnd(2), bp: rnd(31) * 50, base: VE.BASES[rnd(2)] };
     s.taxBp = rnd(41) * 50; s.reserve = { on: !!rnd(2), bp: rnd(21) * 100 };
     s.targetProfit = rnd(15000001);
     const r = calc(s); cnt++;
@@ -184,7 +190,7 @@ group('Случайные сценарии: минимальность целе�
       const pOk = (x) => VE.core(Object.assign({}, s, { ticketPrice: x * 100 })).available >= s.targetProfit;
       if (!(pOk(r.targetPrice) && (r.targetPrice === 0 || !pOk(r.targetPrice - 1)))) bad.push('#' + i + ' цена');
     }
-    ['revenue', 'profit', 'available', 'tax', 'agentFee', 'adminFee', 'venueShare'].forEach((k) => { if (!Number.isSafeInteger(r[k])) bad.push('#' + i + ' ' + k); });
+    ['revenue', 'profit', 'available', 'tax', 'agentFee', 'adminFee', 'marketerFee', 'venueShare'].forEach((k) => { if (!Number.isSafeInteger(r[k])) bad.push('#' + i + ' ' + k); });
   }
   ok('Случайных сценариев: ' + cnt + ', всё совпадает с перебором', bad.length === 0, bad.slice(0, 8).join('; '));
 });
@@ -217,7 +223,7 @@ group('Округление и границы', () => {
 group('Сценарии 2.2: сохранение и импорт', () => {
   const s = base('share'); s.venueShareBp = 1750; s.costs.transfer = K(12345.67); s.agent = { on: true, bp: 1500, base: 'net' }; s.reserve = { on: true, bp: 300 };
   const sc = plain(VE.makeScenario('Москва / Процент', s));
-  eq('Схема v5', sc.schemaVersion, 5);
+  eq('Схема v6', sc.schemaVersion, 6);
   const back = VE.parseImport(JSON.stringify(sc));
   ok('Круговой обмен без потерь', back.ok && JSON.stringify(plain(back.scenarios[0].state)) === JSON.stringify(s));
   const t = plain(sc); t.calculated.available = 1e9;
@@ -225,10 +231,70 @@ group('Сценарии 2.2: сохранение и импорт', () => {
   ok('Некорректный JSON отклоняется', !VE.parseImport('{x').ok);
   const b1 = plain(sc); b1.inputs.deal = 'external'; ok('Неизвестный тип сделки отклоняется', !VE.parseImport(JSON.stringify(b1)).ok);
   const b2 = plain(sc); b2.inputs.rent = -1; ok('Отрицательная аренда отклоняется', !VE.parseImport(JSON.stringify(b2)).ok);
-  const b3 = plain(sc); b3.schemaVersion = 6; ok('Будущая схема отклоняется', !VE.parseImport(JSON.stringify(b3)).ok);
+  const b3 = plain(sc); b3.schemaVersion = 7; ok('Будущая схема отклоняется', !VE.parseImport(JSON.stringify(b3)).ok);
 });
 
 const FEES = 10000000;   // Евгений 50 000 + Иван 50 000 по умолчанию, в копейках
+
+group('Маркетолог: контрольный тест ТЗ (SELF, 5 % от выручки после билетной комиссии)', () => {
+  // фиксированные расходы проекта 175 000 = ансамбль 60 000 + звукорежиссёр 15 000 + доп. расходы 100 000; цель 50 000
+  const s = plain(VE.defaults()); s.extra.other = K(100000); s.targetProfit = K(50000);
+  const r = calc(s);
+  eq('Маркетолог включён по умолчанию', r.rates.marketer, 500);
+  eq('Билетная выручка', rub(r.revenue), 436000);
+  eq('Выручка после билетной комиссии', rub(r.revenueNet), 414200);
+  eq('Фиксированные расходы проекта', rub(r.teamCosts), 175000);
+  eq('Администратор (5 % от полной)', rub(r.adminFee), 21800);
+  eq('Вознаграждение маркетолога', rub(r.marketerFee), 20710);
+  eq('Общие расходы', rub(r.totalExpenses), 365470);
+  eq('Прибыль VERIFICATION', rub(r.profit), 70530);
+  eq('Эффективная нагрузка r = 0,05 + 0,05 + 0,05 × 0,95 + 0,06', r.rateEff, 0.2075);
+  eq('Точка безубыточности', r.breakEven, 174);
+  eq('Билетов для прибыли 50 000', r.targetTickets, 206);
+  eq('Контрольная формула', rub(r.controlDiff), 0);
+  eq('Рентабельность учитывает маркетолога', r.margin, r.profit / r.revenue);
+});
+
+group('Маркетолог: включение, база, независимость от рекламы', () => {
+  const s = plain(VE.defaults());
+  const on = calc(s);
+  s.marketer.on = false; const off = calc(s);
+  eq('Отключение: вознаграждение 0', off.marketerFee, 0);
+  eq('Отключение: ставка сохранена', s.marketer.bp, 500);
+  eq('Отключение: остаток вырос ровно на вознаграждение', off.profit - on.profit, on.marketerFee);
+  s.marketer.on = true; eq('Повторное включение: то же вознаграждение', calc(s).marketerFee, on.marketerFee);
+  s.marketer.base = 'gross'; eq('База «вся выручка»: 5 % от 436 000', rub(calc(s).marketerFee), 21800);
+  s.marketer.base = 'fee'; ok('База «гонорар» недопустима (гонорара в модели нет)', VE.checkState(s).length > 0);
+  s.marketer.base = 'gross';
+  const a = plain(VE.defaults()), b = plain(VE.defaults()); b.costs.promo += K(10000);
+  eq('Рекламный бюджет не влияет на вознаграждение маркетолога', calc(b).marketerFee, calc(a).marketerFee);
+  eq('Реклама и маркетолог — разные статьи', calc(a).costs.promo !== calc(a).marketerFee, true);
+  const sh = plain(VE.defaults()); sh.deal = 'share';
+  eq('Процент площадке: чистая выручка = 436 000 − 21 800 − 87 200; маркетолог 5 %', rub(calc(sh).marketerFee), 16350);
+  ok('Процент: безубыточность совпадает с перебором', calc(sh).breakEven === bruteMin(sh, 0, 3000));
+  const f = calc(plain(VE.defaults())).forecast[3];
+  eq('Прогноз 100 %: маркетолог учтён (5 % от 570 000)', rub(f.revenue - f.profit), 600000 - (600000 - 30000 - 100000 - 75000 - 30000 - 28500 - 36000) );
+  const sc = plain(VE.makeScenario('Маркетолог', s));
+  ok('Сценарий хранит маркетолога', sc.inputs.marketer && sc.inputs.marketer.enabled === true && sc.inputs.marketer.base === 'gross');
+  const back = VE.parseImport(JSON.stringify(sc));
+  ok('Импорт сценария 2.4 восстанавливает маркетолога', back.ok && JSON.stringify(plain(back.scenarios[0].state).marketer) === JSON.stringify(s.marketer));
+  ok('Сброс: значения по умолчанию', JSON.stringify(plain(VE.defaults()).marketer) === JSON.stringify({ on: true, bp: 500, base: 'net' }));
+});
+
+group('Миграция 2.3 (настоящее ядро 2.3): маркетолог выключен, результат прежний', () => {
+  [['аренда', (x) => x], ['процент + агент от чистой + резерв', (x) => { x.deal = 'share'; x.agent = { on: true, bp: 2000, base: 'net' }; x.reserve.on = true; return x; }]].forEach(([name, f]) => {
+    const s23 = f(plain(V23.defaults()));
+    const imp = VE.parseImport(JSON.stringify(V23.makeScenario('2.3 / ' + name, s23)));
+    ok(name + ': импорт принят', imp.ok, imp.errors && imp.errors.join('; '));
+    if (!imp.ok) return;
+    const st = plain(imp.scenarios[0].state), r24 = calc(st), r23 = V23.compute(s23);
+    eq(name + ': маркетолог выключен', st.marketer.on, false);
+    eq(name + ': остаток как в 2.3', r24.available, r23.available);
+    eq(name + ': безубыточность как в 2.3', r24.breakEven, r23.breakEven);
+    eq(name + ': билеты для цели как в 2.3', r24.targetTickets, r23.targetTickets);
+    ok(name + ': пояснение', imp.notes.some((n) => n.indexOf('Маркетолог отключён') >= 0));
+  });
+});
 
 group('Миграция 2.2 (настоящее ядро 2.2)', () => {
   [['аренда', (x) => x], ['процент', (x) => { x.deal = 'share'; return x; }], ['COMPACT, агент от чистой, резерв', (x) => { x.lineup = 'compact'; x.agent = { on: true, bp: 2000, base: 'net' }; x.reserve.on = true; return x; }],

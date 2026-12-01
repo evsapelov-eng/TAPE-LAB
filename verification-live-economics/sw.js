@@ -1,6 +1,6 @@
 /* Офлайн-кэш VERIFICATION / LIVE ECONOMICS. При обновлении приложения увеличьте VERSION. */
-const VERSION = 've2-2.3.0';
-const FILES = ['./', 'VERIFICATION_Live_Economics_v2_3.html', 'manifest.webmanifest',
+const VERSION = 've2-2.4.0';
+const FILES = ['./', 'VERIFICATION_Live_Economics_v2_4.html', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
