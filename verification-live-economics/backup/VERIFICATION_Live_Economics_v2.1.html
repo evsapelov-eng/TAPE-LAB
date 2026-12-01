@@ -129,6 +129,8 @@ details.extra[open] summary::before{content:"−"}
 details.extra summary .ttl{margin-right:auto}
 details.extra > .block:last-child{margin-bottom:12px}
 
+.g2{display:grid;gap:0 24px}
+@media (min-width:760px){.g2{grid-template-columns:1fr 1fr}.g2.one{grid-template-columns:1fr}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 .kpi{border:1px solid var(--border);border-radius:12px;padding:12px;min-width:0}
 .kpi .l{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -219,8 +221,9 @@ footer{color:var(--muted);font-size:11px;margin-top:20px;text-align:center}
 
   <main class="grid">
     <section class="panel" id="p01">
-      <div class="ph"><span class="no">01</span><h2>Параметры мероприятия</h2></div>
+      <div class="ph"><span class="no">01</span><h2>Мероприятие и билеты</h2></div>
       <div id="c01"></div>
+      <div id="o01" style="margin-top:6px"></div>
     </section>
 
     <section class="panel" id="p02">
@@ -230,28 +233,27 @@ footer{color:var(--muted);font-size:11px;margin-top:20px;text-align:center}
     </section>
 
     <section class="panel" id="p03">
-      <div class="ph"><span class="no">03</span><h2>Билетная экономика</h2></div>
+      <div class="ph"><span class="no">03</span><h2>Команда VERIFICATION</h2></div>
       <div id="c03"></div>
-      <div id="o03" style="margin-top:8px"></div>
     </section>
 
     <section class="panel" id="p04">
-      <div class="ph"><span class="no">04</span><h2>Расходы VERIFICATION</h2></div>
+      <div class="ph"><span class="no">04</span><h2>Комиссии и налог</h2><span class="sub" id="s04"></span></div>
       <div id="c04"></div>
     </section>
 
-    <section class="panel" id="p05">
-      <div class="ph"><span class="no">05</span><h2>Комиссии и налоговый резерв</h2><span class="sub" id="s05"></span></div>
-      <div id="c05"></div>
+    <section class="panel span2" id="p05">
+      <div class="ph"><span class="no">05</span><h2 id="h05">Гонорар и цель</h2></div>
+      <div class="g2" id="c05"></div>
+      <div class="kpis" id="recs" style="margin-top:12px"></div>
+      <div id="recNote"></div>
+      <div id="scaleBox"></div>
     </section>
 
-    <section class="panel" id="p06">
-      <div class="ph"><span class="no">06</span><h2>Непредвиденные расходы</h2><span class="sub money" id="s06"></span></div>
-      <details class="extra" id="d06" style="margin-top:0">
-        <summary><span class="ttl">Резерв на непредвиденные расходы</span><span id="s06b"></span></summary>
-        <div id="c06"></div>
-      </details>
-      <div class="hint">Резерв не является фактическим расходом: он уменьшает доступный остаток и учитывается в рекомендуемых показателях.</div>
+    <section class="panel span2" id="p06">
+      <div class="ph"><span class="no">06</span><h2>Финансовый результат</h2></div>
+      <div class="kpis" id="kpis"></div>
+      <div id="payouts" style="margin-top:10px"></div>
     </section>
 
     <section class="panel span2" id="p07">
@@ -260,23 +262,9 @@ footer{color:var(--muted);font-size:11px;margin-top:20px;text-align:center}
     </section>
 
     <section class="panel span2" id="p08">
-      <div class="ph"><span class="no">08</span><h2>Финансовый результат</h2></div>
-      <div class="kpis" id="kpis"></div>
-      <div id="payouts" style="margin-top:14px"></div>
-    </section>
-
-    <section class="panel span2" id="p09">
-      <div class="ph"><span class="no">09</span><h2>Прогноз заполняемости</h2><span class="sub">полный расчёт для каждого сценария</span></div>
+      <div class="ph"><span class="no">08</span><h2>Прогноз заполняемости</h2></div>
       <div class="fc-sum" id="fcSum"></div>
       <div id="forecast"></div>
-    </section>
-
-    <section class="panel span2" id="p10">
-      <div class="ph"><span class="no">10</span><h2>Рекомендуемые показатели</h2></div>
-      <div id="c10"></div>
-      <div class="kpis" id="recs" style="margin-top:10px"></div>
-      <div id="recNote"></div>
-      <div id="scaleBox"></div>
     </section>
 
     <section class="panel span2 actions" id="pAct">
@@ -857,18 +845,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = VE;
     var unit = o.kind === 'money' ? RUB : (o.kind === 'pct' ? '%' : (o.unit || ''));
     row.innerHTML = '<div class="rl"><label for="' + id + '">' + o.label + '</label><span class="val"><input id="' + id + '" type="text" inputmode="' + (o.kind === 'int' ? 'numeric' : 'decimal') + '" autocomplete="off" spellcheck="false" class="' + (o.kind === 'money' ? '' : 'short') + '"><span class="u">' + unit + '</span></span></div>' +
       '<input type="range" min="' + o.min + '" max="' + o.max + '" step="' + o.step + '" aria-label="' + o.label + '">' +
-      '<div class="err hidden"></div>' + (o.hint ? '<div class="hint"></div>' : '');
+      '<div class="err hidden"></div><div class="hint note hidden"></div>' + (o.hint ? '<div class="hint"></div>' : '');
     parent.appendChild(row);
     var txt = row.querySelector('input[type=text]'), rng = row.querySelector('input[type=range]');
-    var err = row.querySelector('.err'), hint = row.querySelector('.hint');
+    var err = row.querySelector('.err'), hint = row.querySelector('.hint:not(.note)');
     var scale = o.kind === 'int' ? 1 : 100;
     function display(v) { return o.kind === 'int' ? group(v).replace(/ /g, ' ') : (o.kind === 'pct' ? fmtBp(v) : fmtKopIn(v)); }
     function showErr(m) { err.textContent = m || ''; err.classList.toggle('hidden', !m); txt.classList.toggle('bad', !!m); }
+    function note(m) { var n = row.querySelector('.note'); n.textContent = m || ''; n.classList.toggle('hidden', !m); }
     function check(v) {
       if (o.maxManual !== undefined && v > o.maxManual) return 'Максимум: ' + display(o.maxManual) + ' ' + unit;
       return o.accept ? o.accept(v) : null;
     }
+    var pending = null;   // набранное значение, которое применяется при подтверждении (Enter / уход из поля)
     rng.addEventListener('input', function () {
+      pending = null;
       var v = Math.round(Number(rng.value) * scale), e = check(v);
       if (e) { showErr(e); rng.value = String(o.get() / scale); return; }   // значение не принимается
       showErr(''); o.set(v); emit();
@@ -877,17 +868,24 @@ if (typeof module !== 'undefined' && module.exports) module.exports = VE;
       var p = parseInput(txt.value, o.kind);
       if (p.err) { showErr(p.err); return; }
       var e = check(p.v);
-      if (e) { showErr(e); return; }
-      showErr(''); o.set(p.v); emit();
+      if (e) { pending = null; showErr(e); return; }
+      if (o.defer && o.defer(p.v)) { pending = p.v; showErr(''); note(o.defer(p.v)); return; }
+      pending = null; note(''); showErr(''); o.set(p.v); emit();
     });
     txt.addEventListener('blur', function () {
+      if (pending !== null) { var v = pending; pending = null; note(''); o.set(v); emit(); }
       if (txt.classList.contains('bad')) { toast('Значение «' + txt.value + '» не принято. Оставлено: ' + display(o.get()) + ' ' + unit, 4500); showErr(''); }
       txt.value = display(o.get());
     });
     txt.addEventListener('keydown', function (e) { if (e.key === 'Enter') txt.blur(); });
     var ctl = {
       row: row, txt: txt, showErr: showErr,
-      sync: function () { var v = o.get(); if (document.activeElement !== txt) txt.value = display(v); if (document.activeElement !== rng) rng.value = String(v / scale); },
+      sync: function () {
+        var v = o.get();
+        if (o.maxFn) rng.max = String(o.maxFn());          // шкала бегунка = допустимый диапазон
+        if (document.activeElement !== txt) txt.value = display(v);
+        if (document.activeElement !== rng) rng.value = String(v / scale);
+      },
       hint: function (h) { if (hint) hint.innerHTML = h; }
     };
     binds.push(ctl.sync);
@@ -943,16 +941,80 @@ if (typeof module !== 'undefined' && module.exports) module.exports = VE;
   /* ---------- Построение интерфейса ---------- */
   var C = {}, MAXM = VE.LIMITS.money;
   function build() {
+    // 01 — мероприятие и билеты
     var c01 = $('c01');
-    C.capacity = slider(c01, { id: 'capacity', label: 'Вместимость площадки', kind: 'int', unit: 'мест', min: 0, max: 2000, step: 1, maxManual: VE.LIMITS.tickets, hint: true,
-      accept: function (v) { return v < state.tickets ? 'Вместимость не может быть меньше проданных билетов (' + state.tickets + '). Сначала уменьшите продажи.' : null; },
-      get: function () { return state.capacity; }, set: function (v) { state.capacity = v; } });
+    C.capacity = slider(c01, { id: 'capacity', label: 'Вместимость площадки', kind: 'int', unit: 'мест', min: 0, max: 2000, step: 1, maxManual: VE.LIMITS.tickets,
+      defer: function (v) { return v < state.tickets ? 'Нажмите Enter или уйдите из поля: продажи будут уменьшены до ' + group(v) + '.' : null; },
+      get: function () { return state.capacity; },
+      set: function (v) {
+        state.capacity = v;
+        if (state.tickets > v) { state.tickets = v; toast('Продано билетов уменьшено до ' + group(v) + ' — по вместимости площадки', 4500); }
+      } });
     C.tickets = slider(c01, { id: 'tickets', label: 'Продано билетов', kind: 'int', unit: 'шт', min: 0, max: 2000, step: 1, maxManual: VE.LIMITS.tickets, hint: true,
-      accept: function (v) { return v > state.capacity ? 'Продано не может быть больше вместимости площадки (' + state.capacity + '). Значение не принято.' : null; },
+      maxFn: function () { return state.capacity; },
+      accept: function (v) { return v > state.capacity ? 'Больше вместимости площадки (' + group(state.capacity) + ') — значение не принято.' : null; },
       get: function () { return state.tickets; }, set: function (v) { state.tickets = v; } });
-    C.price = slider(c01, { id: 'price', label: 'Средняя стоимость билета', kind: 'money', min: 500, max: 7000, step: 100, maxManual: VE.LIMITS.ticketPrice,
+    C.price = slider(c01, { id: 'price', label: 'Средняя цена билета', kind: 'money', min: 500, max: 7000, step: 100, maxManual: VE.LIMITS.ticketPrice,
       get: function () { return state.ticketPrice; }, set: function (v) { state.ticketPrice = v; } });
-    C.fee = slider(c01, { id: 'fee', label: 'Гонорар VERIFICATION', kind: 'money', min: 0, max: 1000000, step: 5000, maxManual: MAXM,
+    var bTf = el(c01, 'div', 'block');
+    C.tfToggle = toggle(bTf, { label: 'Билетная комиссия', get: function () { return state.ticketFee.on; }, set: function (v) { state.ticketFee.on = v; } });
+    C.tf = slider(bTf, { id: 'tf', label: 'Ставка оператора (допущение)', kind: 'pct', min: 0, max: 20, step: 0.5, maxManual: 10000,
+      get: function () { return state.ticketFee.bp; }, set: function (v) { state.ticketFee.bp = v; } });
+    var o01 = $('o01');
+    kv(o01, 'Билетная выручка', 'o_rev'); kv(o01, 'Выручка после комиссии', 'o_rnet', 'total');
+
+    // 02 — расходы организатора / концерта: основные статьи на виду, редкие — свёрнуты
+    var c02 = $('c02');
+    var orgRow = function (parent, x) {
+      C['org_' + x[0]] = slider(parent, { id: 'org_' + x[0], label: x[1], kind: 'money', min: 0, max: x[2], step: x[3], maxManual: MAXM,
+        get: function () { return state.org[x[0]]; }, set: function (v) { state.org[x[0]] = v; } });
+    };
+    [['venue', 'Аренда площадки', 500000, 5000], ['promo', 'Реклама', 300000, 5000], ['tech', 'Техническое обеспечение', 300000, 5000]].forEach(function (x) { orgRow(c02, x); });
+    var dOrg = el(c02, 'details', 'extra');
+    dOrg.id = 'dOrg';
+    dOrg.innerHTML = '<summary><span class="ttl">Логистика, проживание, прочее</span><span class="money" id="orgMoreSum"></span></summary>';
+    [['transport', 'Транспорт и логистика', 300000, 5000], ['lodging', 'Проживание', 200000, 5000], ['other', 'Прочие расходы', 300000, 1000]].forEach(function (x) { orgRow(dOrg, x); });
+
+    // 03 — команда
+    var c03 = $('c03');
+    segment(c03, { aria: 'Концертный состав', items: [{ value: 'full', label: 'FULL', sub: 'струнный квинтет' }, { value: 'compact', label: 'COMPACT', sub: 'струнный ансамбль' }],
+      get: function () { return state.lineup; }, set: function (v) { state.lineup = v; } });
+    C.strings = slider(c03, { id: 'strings', label: 'Струнные', kind: 'money', min: 0, max: 200000, step: 1000, maxManual: MAXM,
+      get: function () { return state.strings[state.lineup]; }, set: function (v) { state.strings[state.lineup] = v; } });
+    C.engineer = slider(c03, { id: 'engineer', label: 'Звукорежиссёр', kind: 'money', min: 0, max: 100000, step: 1000, maxManual: MAXM,
+      get: function () { return state.engineer; }, set: function (v) { state.engineer = v; } });
+    C.evgeny = slider(c03, { id: 'evgeny', label: 'Евгений', kind: 'money', min: 0, max: 150000, step: 5000, maxManual: MAXM,
+      get: function () { return state.evgeny; }, set: function (v) { state.evgeny = v; } });
+    C.ivan = slider(c03, { id: 'ivan', label: 'Иван', kind: 'money', min: 0, max: 150000, step: 5000, maxManual: MAXM,
+      get: function () { return state.ivan; }, set: function (v) { state.ivan = v; } });
+    var det = el(c03, 'details', 'extra');
+    det.innerHTML = '<summary><span class="ttl">Дополнительные расходы проекта</span><span class="money" id="extraSum"></span></summary>';
+    [['rehearsals', 'Репетиции'], ['visuals', 'Визуальное сопровождение'], ['specialists', 'Дополнительные специалисты'], ['insurance', 'Страховые взносы'], ['other', 'Прочие расходы проекта']].forEach(function (x) {
+      C['ex_' + x[0]] = slider(det, { id: 'ex_' + x[0], label: x[1], kind: 'money', min: 0, max: 300000, step: 1000, maxManual: MAXM,
+        get: function () { return state.extra[x[0]]; }, set: function (v) { state.extra[x[0]] = v; } });
+    });
+    var fx = el(c03, 'div'); fx.style.marginTop = '8px';
+    kv(fx, 'Итого расходы на команду', 'o_fixed', 'total');
+
+    // 04 — комиссии, налог; резервы свёрнуты
+    var c04 = $('c04');
+    C.agent = commissionBlock(c04, 'agent', 'Букинг-агент', 'Ставка агента', 30);
+    C.admin = commissionBlock(c04, 'admin', 'Администратор (Катя)', 'Ставка администратора', 15);
+    var bTax = el(c04, 'div', 'block');
+    C.tax = slider(bTax, { id: 'tax', label: 'Налоговый резерв', kind: 'pct', min: 0, max: 20, step: 0.5, maxManual: 10000, hint: true,
+      get: function () { return state.taxBp; }, set: function (v) { state.taxBp = v; } });
+    var dRes = el(c04, 'details', 'extra');
+    dRes.id = 'd06';
+    dRes.innerHTML = '<summary><span class="ttl">Резерв на непредвиденные расходы</span><span class="money" id="resSum"></span></summary>';
+    C.resOrg = reserveBlock(dRes, 'org', 'Резерв организатора', '');
+    C.resProject = reserveBlock(dRes, 'project', 'Резерв VERIFICATION', '');
+    C.resSelf = reserveBlock(dRes, 'self', 'Резерв мероприятия', '');
+    el(dRes, 'div', 'hint', 'Резерв — не фактический расход: он уменьшает доступный остаток и учитывается в рекомендациях.').style.margin = '0 0 12px';
+
+    // 05 — гонорар (только EXTERNAL) и финансовая цель
+    var c05 = $('c05');
+    var feeCol = el(c05, 'div'); feeCol.id = 'feeCol';
+    C.fee = slider(feeCol, { id: 'fee', label: 'Гонорар VERIFICATION', kind: 'money', min: 0, max: 1000000, step: 5000, maxManual: MAXM,
       get: function () { return state.fee; }, set: function (v) { state.fee = v; } });
     var q = el(C.fee.row, 'div', 'quick');
     [200000, 250000, 300000, 350000, 400000, 450000].forEach(function (r) {
@@ -960,54 +1022,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = VE;
       b.addEventListener('click', function () { state.fee = r * 100; emit(); });
       binds.push(function () { var on = state.fee === r * 100; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     });
-
-    var c02 = $('c02');
-    [['venue', 'Аренда площадки', 500000, 5000], ['promo', 'Реклама', 300000, 5000], ['tech', 'Техническое обеспечение', 300000, 5000],
-     ['transport', 'Транспорт и логистика', 300000, 5000], ['lodging', 'Проживание', 200000, 5000], ['other', 'Прочие расходы', 300000, 1000]].forEach(function (x) {
-      C['org_' + x[0]] = slider(c02, { id: 'org_' + x[0], label: x[1], kind: 'money', min: 0, max: x[2], step: x[3], maxManual: MAXM,
-        get: function () { return state.org[x[0]]; }, set: function (v) { state.org[x[0]] = v; } });
-    });
-
-    var c03 = $('c03');
-    C.tfToggle = toggle(c03, { label: 'Билетная комиссия', get: function () { return state.ticketFee.on; }, set: function (v) { state.ticketFee.on = v; } });
-    C.tf = slider(c03, { id: 'tf', label: 'Ставка комиссии (предварительное допущение)', kind: 'pct', min: 0, max: 20, step: 0.5, maxManual: 10000,
-      get: function () { return state.ticketFee.bp; }, set: function (v) { state.ticketFee.bp = v; } });
-    var o03 = $('o03');
-    kv(o03, 'Билетная выручка', 'o_rev'); kv(o03, 'Билетная комиссия', 'o_tfee'); kv(o03, 'Выручка после комиссии', 'o_rnet', 'total');
-
-    var c04 = $('c04');
-    segment(c04, { aria: 'Концертный состав', items: [{ value: 'full', label: 'FULL', sub: 'Полный состав' }, { value: 'compact', label: 'COMPACT', sub: 'Сокращённый состав' }],
-      get: function () { return state.lineup; }, set: function (v) { state.lineup = v; } });
-    C.strings = slider(c04, { id: 'strings', label: 'Струнные', kind: 'money', min: 0, max: 200000, step: 1000, maxManual: MAXM, hint: true,
-      get: function () { return state.strings[state.lineup]; }, set: function (v) { state.strings[state.lineup] = v; } });
-    C.engineer = slider(c04, { id: 'engineer', label: 'Звукорежиссёр', kind: 'money', min: 0, max: 100000, step: 1000, maxManual: MAXM,
-      get: function () { return state.engineer; }, set: function (v) { state.engineer = v; } });
-    C.evgeny = slider(c04, { id: 'evgeny', label: 'Гонорар Евгения', kind: 'money', min: 0, max: 150000, step: 5000, maxManual: MAXM,
-      get: function () { return state.evgeny; }, set: function (v) { state.evgeny = v; } });
-    C.ivan = slider(c04, { id: 'ivan', label: 'Гонорар Ивана', kind: 'money', min: 0, max: 150000, step: 5000, maxManual: MAXM,
-      get: function () { return state.ivan; }, set: function (v) { state.ivan = v; } });
-    var det = el(c04, 'details', 'extra');
-    det.innerHTML = '<summary><span class="ttl">Дополнительные расходы проекта</span><span class="money" id="extraSum"></span></summary>';
-    [['rehearsals', 'Репетиции'], ['visuals', 'Визуальное сопровождение'], ['specialists', 'Дополнительные специалисты'], ['insurance', 'Страховые взносы'], ['other', 'Прочие расходы проекта']].forEach(function (x) {
-      C['ex_' + x[0]] = slider(det, { id: 'ex_' + x[0], label: x[1], kind: 'money', min: 0, max: 300000, step: 1000, maxManual: MAXM,
-        get: function () { return state.extra[x[0]]; }, set: function (v) { state.extra[x[0]] = v; } });
-    });
-    var fx = el(c04, 'div'); fx.style.marginTop = '8px';
-    kv(fx, 'Фиксированные расходы проекта', 'o_fixed', 'total');
-
-    var c05 = $('c05');
-    C.agent = commissionBlock(c05, 'agent', 'Букинг-агент', 'Вознаграждение агента', 30);
-    C.admin = commissionBlock(c05, 'admin', 'Администратор (Катя)', 'Комиссия администратора', 15);
-    var bTax = el(c05, 'div', 'block');
-    C.tax = slider(bTax, { id: 'tax', label: 'Налоговый резерв', kind: 'pct', min: 0, max: 20, step: 0.5, maxManual: 10000, hint: true,
-      get: function () { return state.taxBp; }, set: function (v) { state.taxBp = v; } });
-
-    var c06 = $('c06');
-    C.resOrg = reserveBlock(c06, 'org', 'Резерв организатора', 'от фиксированных расходов организатора');
-    C.resProject = reserveBlock(c06, 'project', 'Резерв VERIFICATION', 'от фиксированных расходов проекта');
-    C.resSelf = reserveBlock(c06, 'self', 'Резерв мероприятия', 'от фиксированных расходов концерта и проекта');
-
-    C.target = slider($('c10'), { id: 'target', label: 'Желаемая прибыль VERIFICATION', kind: 'money', min: 0, max: 150000, step: 5000, maxManual: MAXM,
+    var tgCol = el(c05, 'div');
+    C.target = slider(tgCol, { id: 'target', label: 'Желаемая прибыль VERIFICATION', kind: 'money', min: 0, max: 150000, step: 5000, maxManual: MAXM, hint: true,
       get: function () { return state.targetProfit; }, set: function (v) { state.targetProfit = v; } });
 
     Array.prototype.forEach.call(document.querySelectorAll('#modeSwitch button'), function (b) {
@@ -1022,7 +1038,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = VE;
     var cur = function () { return state[key][state.mode]; };
     var tg = toggle(blk, { label: title, get: function () { return cur().on; }, set: function (v) { cur().on = v; } });
     var body = el(blk, 'div');
-    el(body, 'div', 'seg-label', 'База расчёта');
+    el(body, 'div', 'seg-label', 'Процент от');
     segment(body, { small: true, aria: 'База расчёта: ' + title, items: [
       { value: 'fee', label: 'Гонорар', sub: 'VERIFICATION', visible: function () { return state.mode === 'external'; } },
       { value: 'gross', label: 'Выручка', sub: 'полная' },
@@ -1109,7 +1125,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = VE;
 
   function renderForecast(r) {
     var ext = state.mode === 'external', f = r.forecast;
-    var s = kpi('Текущая заполняемость', fmtPct(r.occupancy), tix(state.tickets) + ' из ' + group(state.capacity));
+    var s = kpi('Сейчас', fmtPct(r.occupancy), tix(state.tickets) + ' из ' + group(state.capacity));
     s += kpi(ext ? 'Безубыточность организатора' : 'Заполняемость для безубыточности', fmtPct(r.breakEvenOccupancy), r.breakEven === null ? 'не рассчитывается' : tix(r.breakEven), '',
       r.breakEvenOccupancy !== null && r.breakEvenOccupancy > 1 ? 'neg' : '');
     if (!ext) s += kpi('Заполняемость для цели', fmtPct(state.capacity > 0 && r.targetTickets !== null ? r.targetTickets / state.capacity : null), tix(r.targetTickets), '',
@@ -1156,12 +1172,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = VE;
       '<div><s style="background:var(--muted)"></s><span class="lb">MAX · максимальный гонорар организатора</span><span class="lv ' + (r.maxFee < 0 ? 'neg' : '') + '">' + fmtRub(r.maxFee) + '</span></div>' +
       '<div><s style="background:transparent;border:1px dashed var(--accent)"></s><span class="lb">ЦЕЛЬ · рекомендуемый гонорар</span><span class="lv">' + fmtRub(r.recFee) + '</span></div>' +
       '<div><s style="background:var(--text)"></s><span class="lb">ТЕКУЩИЙ гонорар</span><span class="lv">' + fmtK(r.fee) + '</span></div></div>';
-    if (r.maxFee < 0) h += '<div class="alert" style="margin-top:10px">Организатор не окупает даже собственные расходы — допустимого гонорара нет.</div>';
-    else if (!r.zone) h += '<div class="alert" style="margin-top:10px">При текущих параметрах отсутствует гонорар, обеспечивающий безубыточность обеих сторон.</div>';
     box.innerHTML = h + '</div>';
   }
 
   /* ---------- Отрисовка ---------- */
+  // Предупреждения расчёта показываются в панели 05 (ниже полей ввода), чтобы интерфейс не «прыгал» при движении бегунков.
+  var PANEL_ALERTS = ['rates100', 'zeroPrice', 'beOverCap', 'orgNegative'];
   function render() {
     binds.forEach(function (f) { f(); });
     var ext = state.mode === 'external';
@@ -1171,10 +1187,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = VE;
     lastRes = r;
     var ag = state.agent[state.mode], ad = state.admin[state.mode];
 
-    C.fee.row.classList.toggle('hidden', !ext);
+    // видимость по режиму и переключателям
+    $('feeCol').classList.toggle('hidden', !ext);
+    $('c05').classList.toggle('one', !ext);
+    $('h05').textContent = ext ? 'Гонорар и цель' : 'Цель и безубыточность';
     $('h02').textContent = ext ? 'Расходы организатора' : 'Расходы концерта';
-    $('s02').textContent = ext ? 'оплачивает организатор' : 'оплачивает VERIFICATION';
-    $('s05').textContent = ext ? 'настройки EXTERNAL' : 'настройки SELF';
+    $('s02').textContent = ext ? 'платит организатор' : 'платит VERIFICATION';
+    $('s04').textContent = ext ? 'режим EXTERNAL' : 'режим SELF';
     C.tf.row.classList.toggle('hidden', !state.ticketFee.on);
     C.agent.body.classList.toggle('hidden', !ag.on);
     C.admin.body.classList.toggle('hidden', !ad.on);
@@ -1185,93 +1204,77 @@ if (typeof module !== 'undefined' && module.exports) module.exports = VE;
 
     var al = '';
     if (!store.ok) al += '<div class="alert info">Локальное хранилище недоступно: автосохранение и библиотека сценариев отключены. Используйте экспорт JSON.</div>';
-    r.warnings.forEach(function (w) { al += '<div class="alert" data-code="' + w.code + '">' + esc(w.text) + '</div>'; });
     $('alerts').innerHTML = al;
 
-    C.capacity.hint('Заполняемость: <b>' + fmtPct(r.occupancy) + '</b>');
-    C.tickets.hint('Свободно мест: <b>' + group(state.capacity - state.tickets) + '</b>');
-    C.strings.hint(state.lineup === 'full' ? 'Струнный квинтет · значение хранится отдельно для каждого состава' : 'Струнный ансамбль · значение хранится отдельно для каждого состава');
-    C.agent.toggle.sub(ag.on ? 'База: ' + BASE_NAMES[ag.base] + ' ' + fmtK(r.agentBase) + ' → ' + fmtK(r.agentFee) : 'Отключён · 0 ₽');
-    C.admin.toggle.sub(ad.on ? 'База: ' + BASE_NAMES[ad.base] + ' ' + fmtK(r.adminBase) + ' → Катя ' + fmtK(r.adminFee) : 'Отключён · 0 ₽');
-    C.tax.hint('База: ' + (ext ? 'гонорар VERIFICATION' : 'полная билетная выручка') + ' <b>' + fmtK(r.taxBase) + '</b> → резерв <b>' + fmtK(r.tax) + '</b> · налог включён в сумму, не сверху');
-    C.tfToggle.sub(state.ticketFee.on ? 'Удерживается из цены билета · ' + fmtK(r.ticketCommission) : 'Отключена · ставка 0%');
-    if (ext) {
-      C.resOrg.toggle.sub('от расходов организатора ' + fmtK(r.orgCosts) + (state.reserve.org.on ? ' → ' + fmtK(r.reserveOrg) : ''));
-      C.resProject.toggle.sub('от фиксированных расходов проекта ' + fmtK(r.fixedProject) + (state.reserve.project.on ? ' → ' + fmtK(r.reserveProject) : ''));
-    } else C.resSelf.toggle.sub('от расходов концерта и проекта ' + fmtK(r.orgCosts + r.fixedProject) + (state.reserve.self.on ? ' → ' + fmtK(r.reserveSelf) : ''));
-    var resTotal = ext ? r.reserveOrg + r.reserveProject : r.reserveSelf;
-    $('s06').textContent = resTotal ? fmtK(resTotal) : 'отключён';
-    $('s06b').textContent = '';
-
-    $('orgTotal').textContent = fmtK(r.orgCosts);
+    // 01
+    C.tickets.hint('Заполняемость <b>' + fmtPct(r.occupancy) + '</b> · свободно ' + group(state.capacity - state.tickets));
+    C.tfToggle.sub(state.ticketFee.on ? 'Удерживается из цены билета · ' + fmtK(r.ticketCommission) : 'Отключена');
     $('o_rev').textContent = fmtK(r.revenue);
-    $('o_tfee').textContent = fmtK(r.ticketCommission ? -r.ticketCommission : 0);
     $('o_rnet').textContent = fmtK(r.revenueNet);
+    // 02, 03
+    $('orgTotal').textContent = fmtK(r.orgCosts);
+    $('orgMoreSum').textContent = fmtK(state.org.transport + state.org.lodging + state.org.other);
     $('extraSum').textContent = fmtK(r.extras);
     $('o_fixed').textContent = fmtK(r.fixedProject);
-
-    renderCharts(r);
-
-    // 08
-    var k = '', resOnP = r.reserve > 0, resOnO = ext && r.reserveOrg > 0;
+    // 04
+    C.agent.toggle.sub(ag.on ? fmtK(r.agentFee) + ' · от: ' + BASE_NAMES[ag.base] : 'Отключён');
+    C.admin.toggle.sub(ad.on ? fmtK(r.adminFee) + ' · от: ' + BASE_NAMES[ad.base] : 'Отключён');
+    C.tax.hint('<b>' + fmtK(r.tax) + '</b> · от ' + (ext ? 'гонорара' : 'полной выручки') + ', внутри суммы');
     if (ext) {
-      k += kpi('Билетная выручка', fmtK(r.revenue), group(state.tickets) + ' × ' + fmtK(state.ticketPrice));
-      k += kpi('После билетной комиссии', fmtK(r.revenueNet), 'комиссия ' + fmtK(r.ticketCommission));
-      k += kpi('Прибыль организатора', fmtK(r.orgProfit), (resOnO ? 'после резерва ' + fmtK(r.orgAvailable) + ' · ' : '') + 'рентабельность ' + fmtPct(r.orgMargin), '', cls(r.orgProfit));
-      k += kpi('Прибыль VERIFICATION', fmtK(r.projectProfit), (resOnP ? 'после резерва ' + fmtK(r.projectAvailable) + ' · ' : '') + 'рентабельность ' + fmtPct(r.projectMargin), 'hl', cls(r.projectProfit));
-      k += kpi('Минимальный гонорар', fmtRub(r.minFee), 'проект без отрицательного остатка');
-      k += kpi('Рекомендуемый гонорар', fmtRub(r.recFee), 'остаток ' + fmtK(r.targetProfit));
-      k += kpi('Безубыточность организатора', tix(r.orgBreakEven), 'при вместимости ' + group(state.capacity), '', r.orgBreakEven !== null && r.orgBreakEven > state.capacity ? 'neg' : '');
+      C.resOrg.toggle.sub(state.reserve.org.on ? fmtK(r.reserveOrg) + ' · от расходов организатора' : 'от расходов организатора');
+      C.resProject.toggle.sub(state.reserve.project.on ? fmtK(r.reserveProject) + ' · от расходов проекта' : 'от расходов проекта');
+    } else C.resSelf.toggle.sub(state.reserve.self.on ? fmtK(r.reserveSelf) + ' · от расходов концерта и команды' : 'от расходов концерта и команды');
+    var resTotal = ext ? r.reserveOrg + r.reserveProject : r.reserveSelf;
+    $('resSum').textContent = resTotal ? fmtK(resTotal) : 'выкл.';
+
+    // 05 — гонорар и цель
+    var gapTxt = fmtK(r.profitGap);
+    C.target.hint('Не расход — ориентир для рекомендаций. Сейчас остаток ' + fmtK(r.projectAvailable) + ' (' + (r.profitGap >= 0 ? 'выше' : 'ниже') + ' цели на ' + fmtK(Math.abs(r.profitGap)) + ')');
+    var g = '';
+    if (ext) {
+      g += kpi('Минимальный гонорар', fmtRub(r.minFee), 'проект без минуса');
+      g += kpi('Рекомендуемый гонорар', fmtRub(r.recFee), 'прибыль ' + fmtK(r.targetProfit), 'hl');
+      g += kpi('Максимум организатора', fmtRub(r.maxFee), 'организатор без минуса', '', r.maxFee < 0 ? 'neg' : '');
     } else {
-      k += kpi('Билетная выручка', fmtK(r.revenue), group(state.tickets) + ' × ' + fmtK(state.ticketPrice));
-      k += kpi('Общие расходы', fmtK(r.totalExpenses), 'все статьи, включая проценты');
-      k += kpi('Прибыль VERIFICATION', fmtK(r.projectProfit), (resOnP ? 'после резерва ' + fmtK(r.projectAvailable) + ' · ' : '') + 'рентабельность ' + fmtPct(r.projectMargin), 'hl', cls(r.projectProfit));
-      k += kpi('Точка безубыточности', tix(r.breakEven), 'при вместимости ' + group(state.capacity), '', r.breakEven !== null && r.breakEven > state.capacity ? 'neg' : '');
-      k += kpi('Билетов для цели', tix(r.targetTickets), 'остаток ' + fmtK(r.targetProfit), '', r.targetTickets !== null && r.targetTickets > state.capacity ? 'neg' : '');
-      k += kpi('Рекомендуемая цена билета', fmtRub(r.targetPrice), state.tickets > 0 ? 'при ' + tix(state.tickets) : 'нет продаж — не рассчитывается');
-    }
-    $('kpis').innerHTML = k;
-
-    var p = '';
-    if (ext) {
-      p += '<div class="kv-title">Организатор</div>' + line('Прибыль до резерва', fmtK(r.orgProfit), cls(r.orgProfit)) + line('Резерв на непредвиденные расходы', fmtK(r.reserveOrg)) +
-        line('Доступный остаток организатора', fmtK(r.orgAvailable), cls(r.orgAvailable), 'total');
-    }
-    p += '<div class="kv-title">VERIFICATION</div>' +
-      line('Личный гонорар Евгения', fmtK(r.evgeny)) + line('Личный гонорар Ивана', fmtK(r.ivan)) +
-      line('Вознаграждение Кати (' + (ad.on ? fmtBp(ad.bp) + '% · ' + BASE_NAMES[ad.base] : 'отключено') + ')', fmtK(r.adminFee)) +
-      line('Вознаграждение букинг-агента (' + (ag.on ? fmtBp(ag.bp) + '% · ' + BASE_NAMES[ag.base] : 'отключено') + ')', fmtK(r.agentFee)) +
-      line('Налоговый резерв (' + fmtBp(state.taxBp) + '%)', fmtK(r.tax)) +
-      line('Расчётная прибыль до резерва', fmtK(r.projectProfit), cls(r.projectProfit)) +
-      line('Резерв на непредвиденные расходы', fmtK(r.reserve)) +
-      line('Остаток в бюджете проекта (доступный)', fmtK(r.projectAvailable), cls(r.projectAvailable), 'total');
-    $('payouts').innerHTML = p;
-
-    renderForecast(r);
-
-    // 10
-    var g = '', gapTxt = (r.profitGap >= 0 ? 'выше цели на ' : 'ниже цели на ') + fmtK(Math.abs(r.profitGap));
-    if (ext) {
-      g += kpi('Минимальный гонорар', fmtRub(r.minFee), 'остаток проекта ≥ 0');
-      g += kpi('Рекомендуемый гонорар', fmtRub(r.recFee), 'остаток ' + fmtK(r.targetProfit), 'hl');
-      g += kpi('Максимум для организатора', fmtRub(r.maxFee), 'остаток организатора ≥ 0', '', r.maxFee < 0 ? 'neg' : '');
-      g += kpi('Разница с целью', fmtK(r.profitGap), 'доступный остаток ' + gapTxt, '', cls(r.profitGap));
-    } else {
-      g += kpi('Безубыточность', tix(r.breakEven), 'минимум билетов');
-      g += kpi('Билетов для цели', tix(r.targetTickets), 'остаток ' + fmtK(r.targetProfit), 'hl');
-      g += kpi('Рекомендуемая цена билета', fmtRub(r.targetPrice), 'при текущих продажах');
-      g += kpi('Разница с целью', fmtK(r.profitGap), 'доступный остаток ' + gapTxt, '', cls(r.profitGap));
+      g += kpi('Безубыточность', tix(r.breakEven), 'минимум билетов', '', r.breakEven !== null && r.breakEven > state.capacity ? 'neg' : '');
+      g += kpi('Билетов для цели', tix(r.targetTickets), 'прибыль ' + fmtK(r.targetProfit), 'hl', r.targetTickets !== null && r.targetTickets > state.capacity ? 'neg' : '');
+      g += kpi('Цена билета для цели', fmtRub(r.targetPrice), state.tickets > 0 ? 'при ' + tix(state.tickets) : 'нет продаж');
     }
     $('recs').innerHTML = g;
     var note = '';
-    if (ext && !r.rateBlocked && r.zone) {
-      note = '<div class="hint" style="margin-top:10px">Допустимый диапазон: <b>' + fmtRub(r.minFee) + ' — ' + fmtRub(r.maxFee) + '</b>. ';
-      note += r.targetInZone ? '<span class="pos">Желаемая прибыль ' + fmtK(r.targetProfit) + ' достижима внутри диапазона.</span>'
-        : '<span class="neg">Желаемая прибыль ' + fmtK(r.targetProfit) + ' недостижима без убытка организатора</span> (максимум при гонораре ' + fmtRub(r.maxFee) + ': ' + fmtK(r.availableAtMaxFee) + ').';
-      note += '</div>';
+    if (ext && !r.rateBlocked && r.maxFee >= 0) {
+      if (r.zone) {
+        note = 'Допустимый диапазон: <b>' + fmtRub(r.minFee) + ' — ' + fmtRub(r.maxFee) + '</b>. ' +
+          (r.targetInZone ? '<span class="pos">Желаемая прибыль достижима.</span>'
+            : '<span class="neg">Желаемая прибыль недостижима без убытка организатора</span> — максимум ' + fmtK(r.availableAtMaxFee) + ' при гонораре ' + fmtRub(r.maxFee) + '.');
+      } else note = '<span class="neg">Нет гонорара, при котором обе стороны без минуса.</span>';
     }
-    $('recNote').innerHTML = note;
+    if (!ext && r.targetTickets !== null && r.targetTickets > state.capacity && !(r.breakEven > state.capacity)) note = '<span class="neg">Цель недостижима при текущей цене: нужно ' + tix(r.targetTickets) + ' при вместимости ' + group(state.capacity) + '.</span>';
+    var crit = '';
+    r.warnings.forEach(function (w) { if (PANEL_ALERTS.indexOf(w.code) >= 0) crit += '<div class="alert" data-code="' + w.code + '">' + esc(w.text) + '</div>'; });
+    $('recNote').innerHTML = (crit ? '<div class="alerts" style="margin:12px 0 0">' + crit + '</div>' : '') + (note ? '<div class="hint" style="margin-top:10px">' + note + '</div>' : '');
     renderScale(r);
+
+    // 06 — результат при текущих цифрах
+    var k = '', resP = r.reserve > 0, resO = ext && r.reserveOrg > 0;
+    if (ext) {
+      k += kpi('Прибыль организатора', fmtK(resO ? r.orgAvailable : r.orgProfit), (resO ? 'после резерва · до резерва ' + fmtK(r.orgProfit) : 'рентабельность ' + fmtPct(r.orgMargin)), '', cls(resO ? r.orgAvailable : r.orgProfit));
+      k += kpi('Прибыль VERIFICATION', fmtK(r.projectAvailable), (resP ? 'после резерва · до резерва ' + fmtK(r.projectProfit) : 'рентабельность ' + fmtPct(r.projectMargin)), 'hl', cls(r.projectAvailable));
+      k += kpi('Расходы проекта', fmtK(r.projectExpenses), 'команда, комиссии, налог');
+    } else {
+      k += kpi('Билетная выручка', fmtK(r.revenue), group(state.tickets) + ' × ' + fmtK(state.ticketPrice));
+      k += kpi('Общие расходы', fmtK(r.totalExpenses), 'включая комиссии и налог');
+      k += kpi('Прибыль VERIFICATION', fmtK(r.projectAvailable), (resP ? 'после резерва · до резерва ' + fmtK(r.projectProfit) : 'рентабельность ' + fmtPct(r.projectMargin)), 'hl', cls(r.projectAvailable));
+    }
+    $('kpis').innerHTML = k;
+    var p = line('Евгений', fmtK(r.evgeny)) + line('Иван', fmtK(r.ivan)) + line('Катя (администратор)', fmtK(r.adminFee)) +
+      line('Букинг-агент', fmtK(r.agentFee)) + line('Налоговый резерв', fmtK(r.tax));
+    if (resP) p += line('Резерв на непредвиденные расходы', fmtK(r.reserve));
+    p += line('Остаток в бюджете проекта', fmtK(r.projectAvailable), cls(r.projectAvailable), 'total');
+    $('payouts').innerHTML = p;
+
+    renderCharts(r);
+    renderForecast(r);
 
     $('scnName').innerHTML = current.name ? 'Сценарий: <b>' + esc(current.name) + '</b>' : 'Несохранённый сценарий';
     $('printHead').innerHTML = '<p><b>' + esc(current.name || 'Несохранённый сценарий') + '</b> · ' + (ext ? 'EXTERNAL / Внешний организатор' : 'SELF / Свой концерт') + ' · ' + new Date().toLocaleString('ru-RU') + '</p>';
